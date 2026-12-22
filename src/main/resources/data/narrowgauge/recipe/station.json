@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "B": "#minecraft:signs"
+  },
+  "pattern": [
+    "PPP",
+    "SBS",
+    "S S"
+  ],
+  "result": {
+    "id": "narrowgauge:station"
+  }
+}

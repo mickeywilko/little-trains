@@ -1,0 +1,178 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "shape": "north_south"
+      },
+      "apply": {
+        "model": "minecraft:block/rail",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "shape": "east_west"
+      },
+      "apply": {
+        "model": "minecraft:block/rail",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "south_east"
+      },
+      "apply": {
+        "model": "minecraft:block/rail_corner",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "shape": "south_west"
+      },
+      "apply": {
+        "model": "minecraft:block/rail_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "north_west"
+      },
+      "apply": {
+        "model": "minecraft:block/rail_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "north_east"
+      },
+      "apply": {
+        "model": "minecraft:block/rail_corner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "exit": "straight"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_straight",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "exit": "left"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "exit": "right"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "exit": "straight"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "exit": "left"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "exit": "right"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "exit": "straight"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_straight",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "exit": "left"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "exit": "right"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "exit": "straight"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_straight",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "exit": "left"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "exit": "right"
+      },
+      "apply": {
+        "model": "narrowgauge:block/points_right",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_block",
+    "F": "minecraft:furnace",
+    "M": "minecraft:minecart"
+  },
+  "pattern": [
+    "I  ",
+    "BFI",
+    "IMI"
+  ],
+  "result": {
+    "id": "narrowgauge:locomotive"
+  }
+}

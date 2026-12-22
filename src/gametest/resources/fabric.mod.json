@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "narrowgauge-test",
+	"version": "1.0.0",
+	"name": "Narrow Gauge tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["net.narrowgauge.test.TrainTests"],
+		"fabric-client-gametest": ["net.narrowgauge.test.TrainClientTest", "net.narrowgauge.test.MultiplayerTest", "net.narrowgauge.gallery.Gallery"]
+	}
+}

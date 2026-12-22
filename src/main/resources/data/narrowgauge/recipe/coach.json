@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "W": "#minecraft:wool",
+    "M": "minecraft:minecart"
+  },
+  "pattern": [
+    "PPP",
+    "W W",
+    "PMP"
+  ],
+  "result": {
+    "id": "narrowgauge:coach"
+  }
+}

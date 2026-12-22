@@ -1,0 +1,28 @@
+{
+  "whistle": {
+    "subtitle": "subtitles.narrowgauge.whistle",
+    "sounds": [
+      "narrowgauge:whistle_1",
+      "narrowgauge:whistle_2",
+      "narrowgauge:whistle_3"
+    ]
+  },
+  "chuff": {
+    "subtitle": "subtitles.narrowgauge.chuff",
+    "sounds": [
+      "narrowgauge:chuff"
+    ]
+  },
+  "couple": {
+    "subtitle": "subtitles.narrowgauge.couple",
+    "sounds": [
+      "narrowgauge:couple"
+    ]
+  },
+  "chime": {
+    "subtitle": "subtitles.narrowgauge.chime",
+    "sounds": [
+      "narrowgauge:chime"
+    ]
+  }
+}

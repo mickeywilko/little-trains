@@ -1,0 +1,66 @@
+package net.narrowgauge.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.function.Function;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.narrowgauge.entity.Carriage;
+import net.narrowgauge.entity.RailVehicle;
+
+public class RailVehicleRenderer extends EntityRenderer<RailVehicle, RailVehicleRenderState> {
+	private final RailVehicleModel model;
+	private final Function<RailVehicle, Identifier> texture;
+
+	public RailVehicleRenderer(EntityRendererProvider.Context context, RailVehicleModel model, Function<RailVehicle, Identifier> texture) {
+		super(context);
+		this.model = model;
+		this.texture = texture;
+		this.shadowRadius = 0.8F;
+	}
+
+	@Override
+	public RailVehicleRenderState createRenderState() {
+		return new RailVehicleRenderState();
+	}
+
+	@Override
+	public void extractRenderState(RailVehicle vehicle, RailVehicleRenderState state, float partialTicks) {
+		super.extractRenderState(vehicle, state, partialTicks);
+		state.yRot = Mth.rotLerp(partialTicks, vehicle.yRotO, vehicle.getYRot());
+		state.xRot = vehicle.getXRot(partialTicks);
+		state.rolled = vehicle.rolled(partialTicks);
+		state.texture = this.texture.apply(vehicle);
+		state.coupled = vehicle instanceof Carriage carriage && carriage.isCoupled();
+		state.hurtTime = vehicle.getHurtTime() - partialTicks;
+		state.damage = Math.max(vehicle.getDamage() - partialTicks, 0.0F);
+		state.hurtDir = vehicle.getHurtDir();
+	}
+
+	@Override
+	public void submit(RailVehicleRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		poseStack.pushPose();
+		poseStack.rotateDegrees(Axis.YP, 180.0F - state.yRot);
+		poseStack.rotateDegrees(Axis.XP, -state.xRot);
+		if (state.hurtTime > 0.0F) {
+			poseStack.rotateDegrees(Axis.ZP, Mth.sin(state.hurtTime) * state.hurtTime * state.damage / 40.0F * state.hurtDir);
+		}
+		poseStack.scale(-1.0F, -1.0F, 1.0F);
+		poseStack.translate(0.0F, EntityModel.MODEL_Y_OFFSET, 0.0F);
+		collector.submitModel(this.model, state, poseStack, state.texture, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		poseStack.popPose();
+		super.submit(state, poseStack, collector, camera);
+	}
+
+	@Override
+	protected AABB getBoundingBoxForCulling(RailVehicle vehicle, float partialTicks) {
+		return super.getBoundingBoxForCulling(vehicle, partialTicks).inflate(1.0);
+	}
+}
