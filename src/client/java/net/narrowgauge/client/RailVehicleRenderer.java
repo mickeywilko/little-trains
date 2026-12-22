@@ -7,6 +7,8 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -18,11 +20,14 @@ import net.narrowgauge.entity.RailVehicle;
 public class RailVehicleRenderer extends EntityRenderer<RailVehicle, RailVehicleRenderState> {
 	private final RailVehicleModel model;
 	private final Function<RailVehicle, Identifier> texture;
+	/** Drawn over the model at full brightness, so lamps shine in the dark. */
+	private final RenderType lamps;
 
-	public RailVehicleRenderer(EntityRendererProvider.Context context, RailVehicleModel model, Function<RailVehicle, Identifier> texture) {
+	public RailVehicleRenderer(EntityRendererProvider.Context context, RailVehicleModel model, Function<RailVehicle, Identifier> texture, Identifier lamps) {
 		super(context);
 		this.model = model;
 		this.texture = texture;
+		this.lamps = RenderTypes.eyes(lamps);
 		this.shadowRadius = 0.8F;
 	}
 
@@ -55,6 +60,7 @@ public class RailVehicleRenderer extends EntityRenderer<RailVehicle, RailVehicle
 		poseStack.scale(-1.0F, -1.0F, 1.0F);
 		poseStack.translate(0.0F, EntityModel.MODEL_Y_OFFSET, 0.0F);
 		collector.submitModel(this.model, state, poseStack, state.texture, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+		collector.order(1).submitModel(this.model, state, poseStack, this.lamps, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);
 	}

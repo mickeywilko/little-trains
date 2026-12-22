@@ -49,6 +49,13 @@ loom {
 				programArgs "--username", role.capitalize()
 			}
 		}
+		// Opens a copy of the showcase world placed in build/run/showcase/saves.
+		showcase {
+			client()
+			runDir "build/run/showcase"
+			programArgs "--quickPlaySingleplayer", "Little Trains Showcase"
+			vmArg "-Xmx2500M"
+		}
 		// Builds a showcase world and photographs it: gradlew runGalleryGameTest -Pscenes=all
 		galleryGameTest {
 			client()

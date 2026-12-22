@@ -24,21 +24,32 @@ for i, n in enumerate(NAMES):
     if n not in ("cream", "oak", "planks", "coal", "fire", "leather", "maroon"):
         tile = tile[4:28, 4:28]  # drop the bevelled swatch edge
     MATERIAL[n] = tile
-MATERIAL["green"] = MATERIAL["green"].mean((0, 1)) * 1.12 + (MATERIAL["steel"] - MATERIAL["steel"].mean((0, 1))) * 0.5
+
+# Flat colours for lamps, which also get their own full-brightness texture.
+LAMPS = {"headlamp": (255, 232, 168), "taillamp": (214, 30, 24)}
+for n, rgb in LAMPS.items():
+    MATERIAL[n] = np.full((32, 32, 3), rgb, float)
 
 GAP = 9.6  # between coupled vehicles; Locomotive.COUPLING in pixels
 
 # Keep in step with CarriageColour.java.
-COLOURS = {"maroon": None, "scarlet": (176, 38, 32), "orange": (206, 104, 28), "mustard": (204, 160, 44), "green": (58, 112, 52),
-           "teal": (28, 120, 120), "sky": (92, 154, 200), "navy": (38, 54, 112), "purple": (104, 56, 134), "pink": (206, 112, 148)}
+COLOURS = {"maroon": (92, 26, 32), "scarlet": (138, 44, 38), "orange": (148, 90, 48), "mustard": (178, 148, 86), "green": (54, 82, 54),
+           "teal": (50, 90, 88), "sky": (108, 134, 150), "navy": (40, 52, 82), "purple": (82, 56, 82), "pink": (156, 110, 110)}
+# Keep in step with LocomotiveColour.java.
+LIVERIES = {"green": (28, 70, 46), "crimson": (122, 24, 30), "blue": (30, 62, 122), "black": (36, 37, 41)}
+
+
+def mix_livery(rgb):
+    """Colours the engine: smooth paint over a little metal grain."""
+    steel = MATERIAL["steel"]
+    MATERIAL["livery"] = np.array(rgb, float) + (steel - steel.mean((0, 1))) * 0.5
 
 
 def mix_paint(rgb):
     """Colours the panels of coaches and the boards of wagons, keeping the grain."""
-    maroon = MATERIAL["maroon"].mean((0, 1))
     for name, source, contrast in (("paint", "maroon", 1), ("paintwood", "planks", .8)):
         light = MATERIAL[source].mean(2, keepdims=True)
-        MATERIAL[name] = (1 + (light / light.mean() - 1) * contrast) * (maroon if rgb is None else np.array(rgb, float))
+        MATERIAL[name] = (1 + (light / light.mean() - 1) * contrast) * np.array(rgb, float)
 
 
 class Box:
@@ -104,7 +115,7 @@ def locomotive():
     b.box("red", -9, 4, -18, 9, 8, -17, line="brass")
     buffers(b, 5.5, 18)
     # boiler, smokebox, chimney
-    barrel(b, "green", 5, 14, -4, 9)
+    barrel(b, "livery", 5, 14, -4, 9)
     barrel(b, "brass", 5.2, 14, 3, 4)
     barrel(b, "brass", 5.2, 14, 8.5, 9.5)
     barrel(b, "black", 5.3, 14, 9.5, 16)
@@ -116,7 +127,10 @@ def locomotive():
     b.box("black", -2.5, 19, 10.5, 2.5, 20, 15.5)
     b.box("brass", -2.2, 25, 10.8, 2.2, 26.8, 15.2)
     # headlamp
-    b.box("brass", -1.5, 8, 16.8, 1.5, 11, 18.2, faces={"front": "cream"})
+    b.box("black", -1, 17.5, 15.8, 1, 19.6, 16.8)
+    b.box("brass", -1.7, 19.4, 15.6, 1.7, 22.8, 17.4)
+    b.box("headlamp", -1, 20.1, 17.4, 1, 22.1, 17.8)
+    b.box("brass", -.8, 22.8, 16, .8, 23.5, 17)
     # dome, safety valve, whistle
     b.box("brass", -2.5, 18.5, 3.5, 2.5, 22, 8.5)
     b.box("brass", -1.8, 22, 4.2, 1.8, 23.2, 7.8)
@@ -125,25 +139,25 @@ def locomotive():
     # side tanks
     for s in (-1, 1):
         x0, x1 = sorted((s * 4.6, s * 9))
-        b.box("green", x0, 8, -4, x1, 16, 8, line="brass")
+        b.box("livery", x0, 8, -4, x1, 16, 8, line="brass")
         x0, x1 = sorted((s * 6, s * 8))
         b.box("brass", x0, 16, 4, x1, 17, 6)
         # cylinders
         x0, x1 = sorted((s * 6.2, s * 9.6))
-        b.box("green", x0, 3, 10, x1, 7, 15.5, line="brass")
+        b.box("livery", x0, 3, 10, x1, 7, 15.5, line="brass")
         # handrail
         x0, x1 = sorted((s * 5.4, s * 6))
         b.box("brass", x0, 17, 0, x1, 17.6, 15)
         # cab side sheet, pillars and step
         x0, x1 = sorted((s * 8, s * 9))
-        b.box("green", x0, 8, -16, x1, 17, -4, line="brass")
-        b.box("green", x0, 17, -5.5, x1, 33, -4)
-        b.box("green", x0, 17, -16, x1, 33, -14.5)
+        b.box("livery", x0, 8, -16, x1, 17, -4, line="brass")
+        b.box("livery", x0, 17, -5.5, x1, 33, -4)
+        b.box("livery", x0, 17, -16, x1, 33, -14.5)
         b.box("brass", x0 + s * .15, 17, -14.5, x1 + s * .15, 17.7, -5.5)
         b.box("steel", x0, 2.5, -9, x1 + (s > 0), 3.5, -5)
     # cab front with one wide window; keep it clear, the driver looks through here
-    b.box("green", -8, 8, -4.6, 8, 21, -4)
-    b.box("green", -8, 31, -4.6, 8, 33, -4)
+    b.box("livery", -8, 8, -4.6, 8, 21, -4)
+    b.box("livery", -8, 31, -4.6, 8, 33, -4)
     # backhead: firedoor and gauges
     b.box("black", -5, 8, -6, 5, 18, -4.6)
     b.box("fire", -2, 9.5, -6.3, 2, 12.5, -5.9)
@@ -153,7 +167,7 @@ def locomotive():
     # driver's seat, bunker with coal
     b.box("oak", -5, 8, -13, 5, 10, -7)
     b.box("leather", -5, 10, -13, 5, 11.2, -7)
-    b.box("green", -8, 8, -16, 8, 17, -14.5, line="brass")
+    b.box("livery", -8, 8, -16, 8, 17, -14.5, line="brass")
     b.box("coal", -8, 13, -14.5, 8, 16, -13.2)
     # roof
     b.box("roof", -10, 33, -17.5, 10, 34, -2.5)
@@ -177,6 +191,13 @@ def underframe(b):
             x0, x1 = sorted((s * 7.2, s * 8.2))
             b.box("steel", x0, 2, z - 1.5, x1, 6, z + 1.5)
     return [wheelset(f"wheel_{i}", z, 3, 6, hub="iron") for i, z in enumerate((8.8, -8.8))]
+
+
+def tail_lamps(b, x, y):
+    """Two small red lamps on the back end."""
+    for s in (-1, 1):
+        b.box("black", s * x - 1.4, y - 1.4, -16.8, s * x + 1.4, y + 1.4, -16)
+        b.box("taillamp", s * x - 1, y - 1, -17.6, s * x + 1, y + 1, -16.8)
 
 
 def coupling():
@@ -218,6 +239,7 @@ def coach():
         b.box("leather", -8.5, 10, front - 5.5, 8.5, 11.2, front)
         b.box("oak", -8.5, 10, front - 6.7, 8.5, 18, front - 5.5)
     b.box("cream", -9.5, 32, -16, 9.5, 33, 16)
+    tail_lamps(b, 7.5, 12.8)
     b.box("roof", -10.5, 33, -17, 10.5, 34, 17)
     b.box("roof", -8.5, 34, -17, 8.5, 35, 17)
     b.box("roof", -5, 35, -17, 5, 35.7, 17)
@@ -239,6 +261,7 @@ def wagon():
         z0, z1 = sorted((s * 15.9, s * 16.4))
         for x in (-6, 4.5):
             b.box("steel", x, 7, z0, x + 1.5, 16.3, z1)
+    tail_lamps(b, 7.6, 12.8)
     return [b, coupling()] + wheels
 
 
@@ -289,14 +312,34 @@ def pack(parts):
 SHADE = {"top": 1.1, "bottom": .6, "left": .95, "right": .95, "front": 1.0, "back": 1.0}
 
 
+def paint_lamps(boxes):
+    """Only the lamps, on a clear background. They are lit a little less at the rim so they look round."""
+    img = np.zeros((SHEET * SCALE, SHEET * SCALE, 4), np.uint8)
+    for b in boxes:
+        for face, (fx, fy, fw, fh) in face_areas(b).items():
+            mat = b.faces.get(face, b.mat)
+            if mat not in LAMPS:
+                continue
+            ys, xs = np.mgrid[0:fh * SCALE, 0:fw * SCALE]
+            r = np.hypot((xs + .5) / (fw * SCALE) - .5, (ys + .5) / (fh * SCALE) - .5)
+            px = np.array(LAMPS[mat], float) * np.clip(1.15 - r, .5, 1)[..., None]
+            area = img[fy * SCALE:(fy + fh) * SCALE, fx * SCALE:(fx + fw) * SCALE]
+            area[..., :3], area[..., 3] = px, 255
+    return Image.fromarray(img)
+
+
+def face_areas(b):
+    """Where each face of a box lies on the sheet, as (x, y, width, height)."""
+    w, h, d = dims(b)
+    u, v = b.uv
+    return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "left": (u, v + d, d, h),
+            "front": (u + d, v + d, w, h), "right": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
+
+
 def paint(boxes):
     img = np.zeros((SHEET * SCALE, SHEET * SCALE, 4), np.uint8)
     for n, b in enumerate(boxes):
-        w, h, d = dims(b)
-        u, v = b.uv
-        faces = {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "left": (u, v + d, d, h),
-                 "front": (u + d, v + d, w, h), "right": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
-        for i, (face, (fx, fy, fw, fh)) in enumerate(faces.items()):
+        for i, (face, (fx, fy, fw, fh)) in enumerate(face_areas(b).items()):
             tile = MATERIAL[b.faces.get(face, b.mat)]
             pw, ph = fw * SCALE, fh * SCALE
             oy = 0 if b.mat in ("oak", "planks", "paintwood", "cream") else (n * 5 + i * 3)
@@ -560,11 +603,14 @@ def main():
         folder = ASSETS / "textures/entity"
         folder.mkdir(parents=True, exist_ok=True)
         if name == "locomotive":
-            paint(boxes).save(folder / f"{name}.png")
+            for colour, rgb in LIVERIES.items():
+                mix_livery(rgb)
+                paint(boxes).save(folder / f"{name}_{colour}.png")
         else:
             for colour, rgb in COLOURS.items():
                 mix_paint(rgb)
                 paint(boxes).save(folder / f"{name}_{colour}.png")
+        paint_lamps(boxes).save(folder / f"{name}_lamps.png")
         cls = name.capitalize() + "Mesh"
         (MODELS / f"{cls}.java").write_text(emit(cls, parts), encoding="utf-8", newline="\n")
         for kind, body in {

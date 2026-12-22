@@ -1,5 +1,6 @@
 package net.narrowgauge.entity;
 
+import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Comparator;
@@ -11,6 +12,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -65,8 +69,12 @@ public class Locomotive extends RailVehicle {
 	private static final int STATION_DWELL = 120;
 	private static final int TURNBACK_DWELL = 40;
 	private static final double BLOCKS_PER_CHUFF = 1.6;
-	private static final Vec3 CHIMNEY = new Vec3(0.0, 1.75, 0.8);
+	private static final Vec3 CHIMNEY = new Vec3(0.0, 1.85, 0.8);
+	/** Extra height of the smoke for someone aboard, whose eyes are level with the chimney: it starts above the cab window. */
+	private static final double SMOKE_CLEARANCE = 1.4;
 	private static final List<Vec3> SEATS = List.of(new Vec3(0.0, 0.7, -0.6));
+
+	private static final EntityDataAccessor<Integer> DATA_COLOUR = SynchedEntityData.defineId(Locomotive.class, EntityDataSerializers.INT);
 
 	private @Nullable TrackPath path;
 	private final List<UUID> carriages = new ArrayList<>();
@@ -91,6 +99,23 @@ public class Locomotive extends RailVehicle {
 
 	public Locomotive(EntityType<?> type, Level level) {
 		super(type, level);
+		if (!level.isClientSide()) {
+			this.setColour(LocomotiveColour.byIndex(this.random.nextInt(LocomotiveColour.values().length)));
+		}
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+		super.defineSynchedData(entityData);
+		entityData.define(DATA_COLOUR, 0);
+	}
+
+	public LocomotiveColour colour() {
+		return LocomotiveColour.byIndex(this.entityData.get(DATA_COLOUR));
+	}
+
+	public void setColour(LocomotiveColour colour) {
+		this.entityData.set(DATA_COLOUR, colour.ordinal());
 	}
 
 	@Override
@@ -633,7 +658,8 @@ public class Locomotive extends RailVehicle {
 	private void puffSmoke() {
 		float speed = Math.abs(this.syncedSpeed());
 		if (this.random.nextFloat() < 0.06F + speed) {
-			Vec3 top = this.position().add(this.toWorldOffset(CHIMNEY));
+			boolean aboard = this.level().players().stream().anyMatch(player -> player.isLocalPlayer() && player.getVehicle() instanceof RailVehicle);
+			Vec3 top = this.position().add(this.toWorldOffset(CHIMNEY)).add(0.0, aboard ? SMOKE_CLEARANCE : 0.0, 0.0);
 			this.level().addParticle(
 				speed > 0.0F ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.SMOKE,
 				top.x, top.y, top.z, 0.0, 0.06, 0.0
@@ -668,6 +694,7 @@ public class Locomotive extends RailVehicle {
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putString("colour", this.colour().id());
 		output.putDouble("speed", this.speed);
 		output.putBoolean("service", this.service);
 		output.putInt("service_direction", this.serviceDirection);
@@ -682,6 +709,9 @@ public class Locomotive extends RailVehicle {
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
+		// Every engine was green before there were colours. One summoned by command has no saved speed, and keeps its random colour.
+		boolean saved = input.read("speed", Codec.DOUBLE).isPresent();
+		this.setColour(LocomotiveColour.byId(input.getStringOr("colour", ""), saved ? LocomotiveColour.GREEN : this.colour()));
 		this.speed = Math.clamp(input.getDoubleOr("speed", 0.0), -MAX_SPEED, MAX_SPEED);
 		this.service = input.getBooleanOr("service", false);
 		this.serviceDirection = input.getIntOr("service_direction", 1) < 0 ? -1 : 1;

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +44,7 @@ import net.narrowgauge.block.StationBlock;
 import net.narrowgauge.block.StationBlockEntity;
 import net.narrowgauge.entity.Carriage;
 import net.narrowgauge.entity.CarriageColour;
+import net.narrowgauge.entity.LocomotiveColour;
 import net.narrowgauge.entity.Coach;
 import net.narrowgauge.entity.Locomotive;
 import net.narrowgauge.entity.RailVehicle;
@@ -577,6 +579,33 @@ public class TrainTests {
 			Coach loaded = coach(helper);
 			loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
 			helper.assertTrue(loaded.colour() == colour, colour + " came back as " + loaded.colour());
+		}
+		helper.succeed();
+	}
+
+	@GameTest(padding = 24)
+	public void engineColoursVaryAndAreRemembered(GameTestHelper helper) {
+		Set<LocomotiveColour> seen = EnumSet.noneOf(LocomotiveColour.class);
+		for (int i = 0; i < 100; i++) {
+			seen.add(NarrowGauge.LOCOMOTIVE.create(helper.getLevel(), EntitySpawnReason.COMMAND).colour());
+		}
+		helper.assertTrue(seen.size() == 4, "only saw " + seen);
+		for (LocomotiveColour colour : LocomotiveColour.values()) {
+			for (boolean old : new boolean[] {false, true}) {
+				Locomotive engine = NarrowGauge.LOCOMOTIVE.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+				engine.setColour(colour);
+				TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+				engine.saveWithoutId(output);
+				CompoundTag tag = output.buildResult();
+				if (old) {
+					tag.remove("colour");
+				}
+				Locomotive loaded = NarrowGauge.LOCOMOTIVE.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+				loaded.setColour(LocomotiveColour.BLUE);
+				loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+				LocomotiveColour expected = old ? LocomotiveColour.GREEN : colour;
+				helper.assertTrue(loaded.colour() == expected, "expected " + expected + " but came back as " + loaded.colour());
+			}
 		}
 		helper.succeed();
 	}

@@ -40,31 +40,35 @@ public final class WagonMesh {
 			.texOffs(240, 40).addBox(-9.65F, -16.65F, -5.75F, 1F, 10F, 2F, new CubeDeformation(-0.25F, -0.35F, -0.25F))
 			.texOffs(246, 40).addBox(-9.65F, -16.65F, -15.75F, 1F, 10F, 2F, new CubeDeformation(-0.25F, -0.35F, -0.25F))
 			.texOffs(12, 73).addBox(4.25F, -16.65F, -16.65F, 2F, 10F, 1F, new CubeDeformation(-0.25F, -0.35F, -0.25F))
-			.texOffs(18, 73).addBox(-6.25F, -16.65F, -16.65F, 2F, 10F, 1F, new CubeDeformation(-0.25F, -0.35F, -0.25F)),
+			.texOffs(18, 73).addBox(-6.25F, -16.65F, -16.65F, 2F, 10F, 1F, new CubeDeformation(-0.25F, -0.35F, -0.25F))
+			.texOffs(128, 84).addBox(6.1F, -14.3F, 15.9F, 3F, 3F, 1F, new CubeDeformation(-0.1F, -0.1F, -0.1F))
+			.texOffs(204, 84).addBox(6.6F, -13.8F, 16.7F, 2F, 2F, 1F, new CubeDeformation(0.0F, 0.0F, -0.1F))
+			.texOffs(136, 84).addBox(-9.1F, -14.3F, 15.9F, 3F, 3F, 1F, new CubeDeformation(-0.1F, -0.1F, -0.1F))
+			.texOffs(210, 84).addBox(-8.6F, -13.8F, 16.7F, 2F, 2F, 1F, new CubeDeformation(0.0F, 0.0F, -0.1F)),
 			PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition coupling = root.addOrReplaceChild("coupling", CubeListBuilder.create()
 			.texOffs(176, 40).addBox(-1.0F, -6.4F, -26.8F, 2F, 2F, 12F, new CubeDeformation(0.0F, -0.2F, -0.2F))
 			.texOffs(32, 84).addBox(-2.0F, -6.9F, -21.8F, 4F, 3F, 2F, new CubeDeformation(-0.4F, -0.3F, -0.2F))
-			.texOffs(188, 84).addBox(-0.5F, -8.2F, -21.3F, 1F, 2F, 1F, new CubeDeformation(0.0F, -0.4F, -0.1F))
+			.texOffs(216, 84).addBox(-0.5F, -8.2F, -21.3F, 1F, 2F, 1F, new CubeDeformation(0.0F, -0.4F, -0.1F))
 			.texOffs(44, 84).addBox(6.9F, -7.6F, -17.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(128, 84).addBox(6.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(144, 84).addBox(6.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(52, 84).addBox(6.9F, -5.6444F, -20.6333F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(138, 84).addBox(6.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(154, 84).addBox(6.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(60, 84).addBox(6.9F, -5.6444F, -23.9667F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(148, 84).addBox(6.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(164, 84).addBox(6.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(68, 84).addBox(6.9F, -7.6F, -27.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(76, 84).addBox(-7.9F, -7.6F, -17.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(158, 84).addBox(-8.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(174, 84).addBox(-8.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(84, 84).addBox(-7.9F, -5.6444F, -20.6333F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(168, 84).addBox(-8.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(184, 84).addBox(-8.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(92, 84).addBox(-7.9F, -5.6444F, -23.9667F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(178, 84).addBox(-8.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(194, 84).addBox(-8.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(100, 84).addBox(-7.9F, -7.6F, -27.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F)),
 			PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_0 = root.addOrReplaceChild("wheel_0", CubeListBuilder.create()
 			.texOffs(0, 84).addBox(6.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
 			.texOffs(8, 84).addBox(-7.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
-			.texOffs(192, 84).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
+			.texOffs(220, 84).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
 			PartPose.offsetAndRotation(0.0F, 21F, -8.8F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_0_0 = wheel_0.addOrReplaceChild("wheel_0_0", CubeListBuilder.create()
 			.texOffs(92, 73).addBox(6.0F, -3.0F, -1.5F, 1F, 6F, 3F, new CubeDeformation(0.0F, 0.0F, -0.2574F))
@@ -85,7 +89,7 @@ public final class WagonMesh {
 		PartDefinition wheel_1 = root.addOrReplaceChild("wheel_1", CubeListBuilder.create()
 			.texOffs(16, 84).addBox(6.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
 			.texOffs(24, 84).addBox(-7.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
-			.texOffs(218, 84).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
+			.texOffs(0, 90).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
 			PartPose.offsetAndRotation(0.0F, 21F, 8.8F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_1_0 = wheel_1.addOrReplaceChild("wheel_1_0", CubeListBuilder.create()
 			.texOffs(156, 73).addBox(6.0F, -3.0F, -1.5F, 1F, 6F, 3F, new CubeDeformation(0.0F, 0.0F, -0.2574F))

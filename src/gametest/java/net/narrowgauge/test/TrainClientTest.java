@@ -19,6 +19,7 @@ import net.narrowgauge.NarrowGauge;
 import net.narrowgauge.entity.Carriage;
 import net.narrowgauge.entity.CarriageColour;
 import net.narrowgauge.entity.Locomotive;
+import net.narrowgauge.entity.LocomotiveColour;
 import net.narrowgauge.entity.Wagon;
 
 /** Plays the mod through the real client: places a train with items, boards it, drives it and takes pictures. */
@@ -130,6 +131,10 @@ public class TrainClientTest implements FabricClientGameTest {
 			context.getInput().holdKeyFor(options -> options.keyUp, 45);
 			double speed = server.computeOnServer(s -> locomotive(s).speed());
 			check(speed > 0.2, "W did not drive the train: " + speed);
+			for (int i = 0; i < 4; i++) {
+				context.waitTicks(5);
+				context.takeScreenshot("4-cab-moving-" + i);
+			}
 			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			for (int i = 0; i < 5; i++) {
 				context.waitTicks(16);
@@ -181,6 +186,34 @@ public class TrainClientTest implements FabricClientGameTest {
 			server.runCommand("tp @a -0.5 -57 46.5 0 16");
 			context.waitTicks(15);
 			context.takeScreenshot("8-colours");
+
+			// Engines from the front and carriages from behind, by day and by night.
+			server.runCommand("fill -20 -60 40 20 -50 70 air");
+			server.runCommand("kill @e[type=narrowgauge:coach]");
+			server.runCommand("kill @e[type=narrowgauge:wagon]");
+			for (int i = 0; i < 6; i++) {
+				server.runCommand("fill %1$d -60 50 %1$d -60 58 rail[shape=north_south]".formatted(-8 + 3 * i));
+			}
+			server.runOnServer(s -> {
+				for (LocomotiveColour colour : LocomotiveColour.values()) {
+					Locomotive engine = NarrowGauge.LOCOMOTIVE.create(s.overworld(), EntitySpawnReason.COMMAND);
+					engine.placeOn(new BlockPos(-8 + 3 * colour.ordinal(), -60, 54), Direction.NORTH);
+					engine.setColour(colour);
+					s.overworld().addFreshEntity(engine);
+				}
+				for (int i = 0; i < 2; i++) {
+					Carriage carriage = (i == 0 ? NarrowGauge.WAGON : NarrowGauge.COACH).create(s.overworld(), EntitySpawnReason.COMMAND);
+					carriage.placeOn(new BlockPos(4 + 3 * i, -60, 54), Direction.SOUTH);
+					s.overworld().addFreshEntity(carriage);
+				}
+			});
+			server.runCommand("tp @a 1.5 -57.6 46.5 0 15");
+			context.waitTicks(15);
+			context.takeScreenshot("8-lamps-day");
+			server.runCommand("time set 18000");
+			context.waitTicks(25);
+			context.takeScreenshot("8-lamps-night");
+			server.runCommand("time set 6000");
 
 			// Points set straight, left and right, as seen by an approaching driver.
 			server.runCommand("fill -20 -60 80 20 -50 100 air");

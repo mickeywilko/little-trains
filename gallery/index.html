@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Little Trains gallery</title>
+<meta name="claude:search" content="A picture gallery of Little Trains, a Minecraft mod with small steam trains. Eleven railways in different biomes, from an autumn forest to a sea bridge, with passengers and animals on board. Scroll through full-width coloured sections, click any screenshot to see it large, and find where each station is in the showcase world.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:#17301f;color:#fff6e2;font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Pixelify Sans",Figtree,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,52px);font-weight:600}
+h2{font-size:clamp(32px,4.4vw,44px);font-weight:500}
+p{margin:0;max-width:62ch}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:zoom-in;display:block;width:100%}
+button:focus-visible,a:focus-visible{outline:3px solid #f4c542;outline-offset:3px}
+header>button img{aspect-ratio:auto;height:min(62vh,56vw);min-height:260px;object-position:50% 60%}
+.pad{padding:clamp(24px,4vw,44px) max(5vw,16px);display:grid;gap:14px;max-width:1360px;margin:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{flex:none;color:#17301f;background:#f4c542;padding:10px 16px;min-height:44px;text-decoration:none;font-weight:600}
+section{background:var(--g);color:var(--i);scroll-margin-top:0}
+section .pad{gap:20px;padding-block:clamp(32px,5vw,64px)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 40px;align-items:end}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pics button:first-child{grid-column:1/-1}
+.pics.two button:first-child{grid-column:auto}
+.at{font-size:15px}
+code{font:600 15px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;overflow:hidden;max-width:none;max-height:none;background:#0c1710;color:#fff6e2}
+dialog::backdrop{background:#0c1710}
+#strip{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#strip figure{flex:0 0 100%;scroll-snap-align:center;margin:0;padding:64px 0 72px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;justify-items:center}
+#strip img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
+figcaption{padding-inline:16px;text-align:center}
+dialog button{position:absolute;width:auto;min-width:44px;height:44px;padding:0 16px;background:#f4c542;color:#17301f;font-weight:600;cursor:pointer;z-index:1}
+#shut{top:10px;right:16px}#prev{bottom:14px;left:16px}#next{bottom:14px;right:16px}
+@media(max-width:640px){.head{grid-template-columns:minmax(0,1fr)}.pics,.pics.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<button data-pic="autumn-side"><img src="images/autumn-side.jpg" width="1600" height="900" alt="A long green steam train full of passengers passing red and orange trees, with a fox below"></button>
+<div class="pad">
+<h1>Little Trains</h1>
+<p>Eleven railways, each built through real Minecraft countryside, with long trains, short trains and plenty of animals along for the ride. Click any picture to see it large.</p>
+<nav id="nav" aria-label="Places"></nav>
+</div>
+</header>
+<main id="main"></main>
+<footer class="pad">
+<h2>Visit them yourself</h2>
+<p>All eleven stations are in one world, called Little Trains Showcase. Open it in creative mode, press T, and type the command shown under a station's name to go there.</p>
+<p class="at">Pictures were taken in Minecraft 26.3 with Little Trains 0.6.2 and no shaders. The people on board are stand-in figures, not real players.</p>
+</footer>
+<dialog id="big" aria-label="Large pictures"><button id="shut">Close</button><button id="prev">Back</button><button id="next">Next</button><div id="strip"></div></dialog>
+<script>
+{
+const places=[
+["autumn","Maple Bend","Autumn forest","#8a2f16","#fff3df","1146 79 2128","Six coaches follow the bank past a wandering fox. Round the back, a short train has foxes, a cow and a villager in its wagons.",[["autumn-side","Six coaches at Maple Bend"],["autumn-wide","The line through the treetops"],["autumn-wagon-short0","Two foxes riding behind the engine"]]],
+["cherry","Blossom Halt","Cherry grove","#f3b6cc","#3b1230","1050 98 2096","Ten coaches roll out of a tunnel in the hillside, past a station built from cherry wood.",[["cherry-hero","Out of the tunnel"],["cherry-side","Ten coaches in a row"]]],
+["snow","Snowdrop Junction","Snowy forest","#dcebf5","#12304a","1530 74 1936","A timber bridge carries the line across an icy bay, with a wolf looking out of the wagon.",[["snow-side-short","A wolf on the timber bridge"],["snow-hero","Between the snowy spruces"]]],
+["desert","Sandy Bottom","Desert","#e2c98c","#3a2608","58 67 336","One coach and one wagon are plenty here. Camels watch from the sand while a llama gets a lift.",[["desert-hero","Camels by the line"],["desert-wagon-short0","A llama, a villager and a donkey"]]],
+["jungle","Parrot Creek","Jungle","#1f5a22","#f3ffe4","602 69 -336","A panda needs a whole wagon. The parrots share theirs with an ocelot.",[["jungle-wagon0","A panda behind the engine"],["jungle-hero-short","Under the hanging vines"]]],
+["savanna","Acacia Road","Savanna","#b5592a","#fff4e0","186 72 -176","An eight-wagon animal train: horses, cows, llamas, sheep, armadillos and donkeys.",[["savanna-station","The animal train at the station"],["savanna-side-short","Three coaches on the brick bridge"]]],
+["badlands","Red Rock Canyon","Badlands","#6d2a1b","#ffe9d2","-518 113 -144","The longest train there is: twelve carriages, with people at the front and cows, pigs and villagers in the middle.",[["badlands-side","Twelve carriages, end to end"],["badlands-hero","Along the canyon edge"]]],
+["sea","Coral Pier","Warm ocean","#0f4a63","#e8fbff","-390 69 176","The whole railway stands on arches in the sea, with a coral reef below. These were taken around sunrise.",[["sea-station","Coral Pier around sunrise"],["sea-hero","Eight coaches over the water"]]],
+["mushroom","Toadstool Lane","Mushroom island","#5b4a63","#fff0f0","7002 68 2480","Mooshrooms fill the wagons, and more of them graze on the steps above the line.",[["mushroom-side","Mooshrooms on the move"],["mushroom-hero-short","Three coaches along the shore"]]],
+["flowers","Bumblebee Bridge","Flower forest","#f4d35e","#24300f","1978 69 528","People, a cow, a chicken, a sheep and a pig, all on one mixed train among the tulips.",[["flowers-side","A bit of everything"],["flowers-hero-short","Empty coaches ready for passengers"]]],
+["dusk","Lantern Green","Plains at dusk","#2a2145","#ffe6c4","26 73 -16","The lamps are lit and the last train of the day is full.",[["dusk-hero","Sunset at the platform"],["dusk-side","The last train home"]]]
+];
+const $=i=>document.getElementById(i),all=places.flatMap(p=>p[7].map(([f,c])=>[f,c,p[1]]));
+const pic=([f,c])=>`<button data-pic="${f}"><img src="images/${f}.jpg" width="1600" height="900" loading="lazy" alt="${c}"></button>`;
+$("nav").innerHTML=places.map(p=>`<a href="#${p[0]}">${p[2]}</a>`).join("");
+$("main").innerHTML=places.map(([id,name,biome,g,i,at,text,pics])=>`<section id="${id}" style="--g:${g};--i:${i}"><div class="pad"><div class="head"><div><h2>${name}</h2><p>${biome}</p></div><div><p>${text}</p><p class="at"><code>/tp ${at}</code></p></div></div><div class="pics${pics.length===2?" two":""}">${pics.map(pic).join("")}</div></div></section>`).join("");
+$("strip").innerHTML=all.map(([f,c,n])=>`<figure><img src="images/${f}.jpg" loading="lazy" alt="${c}"><figcaption>${c}, ${n}</figcaption></figure>`).join("");
+const strip=$("strip"),go=(n,b)=>strip.scrollTo({left:n*strip.clientWidth,behavior:b&&!matchMedia("(prefers-reduced-motion:reduce)").matches?"smooth":"instant"}),now=()=>Math.round(strip.scrollLeft/strip.clientWidth),step=d=>go((now()+d+all.length)%all.length,Math.abs(d)===1);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pic]");if(b){$("big").showModal();go(all.findIndex(a=>a[0]===b.dataset.pic))}});
+$("shut").onclick=()=>$("big").close();$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("big").addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowLeft"?-1:1)}});
+}
+</script>
+</body>
+</html>

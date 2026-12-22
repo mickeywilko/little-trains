@@ -26,7 +26,7 @@ public final class CoachMesh {
 			.texOffs(162, 172).addBox(-8.2F, -6.0F, -10.3F, 1F, 4F, 3F)
 			.texOffs(0, 70).addBox(-9.5F, -8.5F, -16.0F, 19F, 1F, 32F)
 			.texOffs(176, 135).addBox(-9.5F, -17.25F, 15.0F, 19F, 9F, 1F, new CubeDeformation(0.0F, -0.25F, 0.0F))
-			.texOffs(104, 180).addBox(-10.0F, -18.0F, 14.5F, 20F, 1F, 2F, new CubeDeformation(-0.3F, 0.0F, -0.4F))
+			.texOffs(120, 180).addBox(-10.0F, -18.0F, 14.5F, 20F, 1F, 2F, new CubeDeformation(-0.3F, 0.0F, -0.4F))
 			.texOffs(136, 135).addBox(8.65F, -16.25F, 11.0F, 1F, 8F, 4F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
 			.texOffs(80, 135).addBox(8.65F, -16.25F, -3.5F, 1F, 8F, 6F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
 			.texOffs(146, 135).addBox(8.65F, -16.25F, -15.0F, 1F, 8F, 4F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
@@ -36,7 +36,7 @@ public final class CoachMesh {
 			.texOffs(0, 103).addBox(8.65F, -33.22F, -15.0F, 1F, 2F, 30F, new CubeDeformation(-0.11F, -0.28F, 0.0F))
 			.texOffs(200, 103).addBox(8.65F, -5.0F, -13.0F, 2F, 1F, 26F, new CubeDeformation(-0.05F, 0.0F, 0.0F))
 			.texOffs(216, 135).addBox(-9.5F, -17.25F, -16.0F, 19F, 9F, 1F, new CubeDeformation(0.0F, -0.25F, 0.0F))
-			.texOffs(148, 180).addBox(-10.0F, -18.0F, -16.53F, 20F, 1F, 2F, new CubeDeformation(-0.3F, 0.0F, -0.43F))
+			.texOffs(164, 180).addBox(-10.0F, -18.0F, -16.53F, 20F, 1F, 2F, new CubeDeformation(-0.3F, 0.0F, -0.43F))
 			.texOffs(156, 135).addBox(-9.65F, -16.25F, 11.0F, 1F, 8F, 4F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
 			.texOffs(94, 135).addBox(-9.65F, -16.25F, -3.5F, 1F, 8F, 6F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
 			.texOffs(166, 135).addBox(-9.65F, -16.25F, -15.0F, 1F, 8F, 4F, new CubeDeformation(-0.05F, -0.25F, 0.0F))
@@ -52,6 +52,10 @@ public final class CoachMesh {
 			.texOffs(92, 172).addBox(-8.5F, -11.6F, 6.75F, 17F, 2F, 6F, new CubeDeformation(0.0F, -0.4F, -0.25F))
 			.texOffs(38, 162).addBox(-8.5F, -18.0F, 12.1F, 17F, 8F, 2F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(102, 70).addBox(-9.5F, -32.94F, -16.0F, 19F, 1F, 32F, new CubeDeformation(-0.06F, -0.06F, 0.0F))
+			.texOffs(44, 180).addBox(6.0F, -14.3F, 15.9F, 3F, 3F, 1F, new CubeDeformation(-0.1F, -0.1F, -0.1F))
+			.texOffs(208, 180).addBox(6.5F, -13.8F, 16.7F, 2F, 2F, 1F, new CubeDeformation(0.0F, 0.0F, -0.1F))
+			.texOffs(52, 180).addBox(-9.0F, -14.3F, 15.9F, 3F, 3F, 1F, new CubeDeformation(-0.1F, -0.1F, -0.1F))
+			.texOffs(214, 180).addBox(-8.5F, -13.8F, 16.7F, 2F, 2F, 1F, new CubeDeformation(0.0F, 0.0F, -0.1F))
 			.texOffs(0, 0).addBox(-10.5F, -34.0F, -17.0F, 21F, 1F, 34F)
 			.texOffs(110, 0).addBox(-8.5F, -35.0F, -17.0F, 17F, 1F, 34F)
 			.texOffs(0, 35).addBox(-5.0F, -35.85F, -17.0F, 10F, 1F, 34F, new CubeDeformation(0.0F, -0.15F, 0.0F)),
@@ -59,26 +63,26 @@ public final class CoachMesh {
 		PartDefinition coupling = root.addOrReplaceChild("coupling", CubeListBuilder.create()
 			.texOffs(108, 135).addBox(-1.0F, -6.4F, -26.8F, 2F, 2F, 12F, new CubeDeformation(0.0F, -0.2F, -0.2F))
 			.texOffs(202, 172).addBox(-2.0F, -6.9F, -21.8F, 4F, 3F, 2F, new CubeDeformation(-0.4F, -0.3F, -0.2F))
-			.texOffs(192, 180).addBox(-0.5F, -8.2F, -21.3F, 1F, 2F, 1F, new CubeDeformation(0.0F, -0.4F, -0.1F))
+			.texOffs(220, 180).addBox(-0.5F, -8.2F, -21.3F, 1F, 2F, 1F, new CubeDeformation(0.0F, -0.4F, -0.1F))
 			.texOffs(214, 172).addBox(6.9F, -7.6F, -17.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(44, 180).addBox(6.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(60, 180).addBox(6.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(222, 172).addBox(6.9F, -5.6444F, -20.6333F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(54, 180).addBox(6.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(70, 180).addBox(6.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(230, 172).addBox(6.9F, -5.6444F, -23.9667F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(64, 180).addBox(6.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(80, 180).addBox(6.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(238, 172).addBox(6.9F, -7.6F, -27.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(246, 172).addBox(-7.9F, -7.6F, -17.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(74, 180).addBox(-8.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(90, 180).addBox(-8.4F, -5.8778F, -18.9667F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(0, 180).addBox(-7.9F, -5.6444F, -20.6333F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(84, 180).addBox(-8.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(100, 180).addBox(-8.4F, -4.9F, -22.3F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(8, 180).addBox(-7.9F, -5.6444F, -23.9667F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
-			.texOffs(94, 180).addBox(-8.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
+			.texOffs(110, 180).addBox(-8.4F, -5.8778F, -25.6333F, 2F, 1F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F))
 			.texOffs(16, 180).addBox(-7.9F, -7.6F, -27.3F, 1F, 2F, 3F, new CubeDeformation(0.0F, 0.0F, -0.4F)),
 			PartPose.offsetAndRotation(0.0F, 24F, 0.0F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_0 = root.addOrReplaceChild("wheel_0", CubeListBuilder.create()
 			.texOffs(170, 172).addBox(6.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
 			.texOffs(178, 172).addBox(-7.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
-			.texOffs(196, 180).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
+			.texOffs(224, 180).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
 			PartPose.offsetAndRotation(0.0F, 21F, -8.8F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_0_0 = wheel_0.addOrReplaceChild("wheel_0_0", CubeListBuilder.create()
 			.texOffs(76, 162).addBox(6.0F, -3.0F, -1.5F, 1F, 6F, 3F, new CubeDeformation(0.0F, 0.0F, -0.2574F))
@@ -99,7 +103,7 @@ public final class CoachMesh {
 		PartDefinition wheel_1 = root.addOrReplaceChild("wheel_1", CubeListBuilder.create()
 			.texOffs(186, 172).addBox(6.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
 			.texOffs(194, 172).addBox(-7.375F, -1.5F, -1.5F, 1F, 3F, 3F, new CubeDeformation(-0.125F, 0.0F, 0.0F))
-			.texOffs(222, 180).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
+			.texOffs(0, 185).addBox(-6.0F, -0.5F, -0.5F, 12F, 1F, 1F),
 			PartPose.offsetAndRotation(0.0F, 21F, 8.8F, 0.0F, 0.0F, 0.0F));
 		PartDefinition wheel_1_0 = wheel_1.addOrReplaceChild("wheel_1_0", CubeListBuilder.create()
 			.texOffs(140, 162).addBox(6.0F, -3.0F, -1.5F, 1F, 6F, 3F, new CubeDeformation(0.0F, 0.0F, -0.2574F))
