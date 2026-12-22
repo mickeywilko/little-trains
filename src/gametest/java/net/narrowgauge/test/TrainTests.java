@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
@@ -709,6 +711,78 @@ public class TrainTests {
 		this.throughPoints(helper, 0, new Input(true, false, false, true, false, false, false), 10.5, 18.0 - Locomotive.LENGTH / 2.0, PointsBlock.Exit.RIGHT);
 	}
 
+	/** Three clicks: left, right, then taking turns. */
+	@GameTest(maxTicks = 500, padding = 24)
+	public void pointsTakeTurns(GameTestHelper helper) {
+		BlockPos points = points(helper);
+		for (int i = 0; i < 3; i++) {
+			click(helper, points);
+		}
+		helper.assertTrue(exit(helper, points) == PointsBlock.Exit.STRAIGHT, "should start straight on");
+		Locomotive first = locomotive(helper, 6, 9, Direction.EAST);
+		Coach coach = couple(helper, first, coach(helper));
+		ServerPlayer[] secondDriver = {null};
+		ServerPlayer firstDriver = driver(helper, first, FORWARD);
+		helper.onEachTick(() -> {
+			if (secondDriver[0] == null && coach.standsOnAny(Set.of(points))) {
+				helper.assertTrue(exit(helper, points) == PointsBlock.Exit.STRAIGHT, "points moved under a train");
+			}
+		});
+		Locomotive[] second = {null};
+		helper.runAfterDelay(120, () -> {
+			near(helper, helper.relativeVec(first.position()).z, 9.5, 0.02, "first train goes straight on");
+			helper.assertTrue(exit(helper, points) == PointsBlock.Exit.LEFT, "should be set left for the next train, not " + exit(helper, points));
+			second[0] = locomotive(helper, 5, 9, Direction.EAST);
+			secondDriver[0] = driver(helper, second[0], FORWARD);
+		});
+		helper.runAfterDelay(240, () -> {
+			near(helper, helper.relativeVec(second[0].position()).x, 10.5, 0.02, "second train turns off");
+			helper.assertTrue(helper.relativeVec(second[0].position()).z < 6.0, "second train goes left");
+			helper.assertTrue(exit(helper, points) == PointsBlock.Exit.RIGHT, "should be set right for the next train, not " + exit(helper, points));
+			firstDriver.setLastClientInput(BACK);
+		});
+		helper.runAfterDelay(420, () -> {
+			helper.assertTrue(localX(helper, first) < 8.0, "first train did not come back: " + localX(helper, first));
+			helper.assertTrue(exit(helper, points) == PointsBlock.Exit.RIGHT, "a train coming back should not use up a turn");
+			click(helper, points);
+			helper.assertTrue(exit(helper, points) == PointsBlock.Exit.STRAIGHT, "a click should end taking turns");
+			firstDriver.discard();
+			secondDriver[0].discard();
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = 24)
+	public void signalWorksFromFurtherAway(GameTestHelper helper) {
+		eastWest(helper, 0, 30, 4);
+		BlockPos signal = signal(helper, 15, 1, Direction.WEST);
+		locomotive(helper, 22, 4, Direction.EAST);
+		Locomotive train = locomotive(helper, 5, 4, Direction.EAST);
+		ServerPlayer driver = driver(helper, train, FORWARD);
+		helper.runAfterDelay(120, () -> {
+			helper.assertFalse(showsClear(helper, signal), "signal should be at danger");
+			near(helper, localX(helper, train), 15.0 - 0.3 - Locomotive.LENGTH / 2.0, 0.03, "stopped at the signal");
+			driver.discard();
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40, padding = 24)
+	public void signalArmsKeepClearOfTheTrack(GameTestHelper helper) {
+		eastWest(helper, 0, 20, 4);
+		eastWest(helper, 0, 20, 6);
+		BlockPos left = signal(helper, 5, 3, Direction.WEST);
+		BlockPos right = signal(helper, 5, 7, Direction.WEST);
+		BlockPos between = signal(helper, 5, 5, Direction.WEST);
+		helper.runAfterDelay(20, () -> {
+			for (var expected : java.util.Map.of(left, SignalBlock.Arm.LEFT, right, SignalBlock.Arm.RIGHT, between, SignalBlock.Arm.SHORT).entrySet()) {
+				helper.assertTrue(helper.getLevel().getBlockState(expected.getKey()).getValue(SignalBlock.ARM) == expected.getValue(), "arm should be " + expected.getValue());
+				helper.assertTrue(showsClear(helper, expected.getKey()), "should be clear");
+			}
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 40, padding = 24)
 	public void pointsFollowRedstoneAndKeepTheirShape(GameTestHelper helper) {
 		BlockPos points = points(helper);
@@ -983,6 +1057,81 @@ public class TrainTests {
 			helper.assertValueEqual(player.getMainHandItem().isEmpty(), aboard[i] > before, "egg used up " + i);
 		}
 		List.copyOf(wagon.getPassengers()).forEach(Entity::discard);
+		player.discard();
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60, padding = 24)
+	public void villagersRideInTheCoach(GameTestHelper helper) {
+		eastWest(helper, 0, 12, 2);
+		Coach coach = couple(helper, locomotive(helper, 6, 2, Direction.EAST), coach(helper));
+		double x = localX(helper, coach);
+		Mob cow = creature(helper, EntityTypes.COW, x, 4.0);
+		Mob one = creature(helper, EntityTypes.VILLAGER, x, 4.5);
+		Mob two = creature(helper, EntityTypes.VILLAGER, x + 1.0, 4.5);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(x, 1.0, 5.0)));
+		click(player, coach, Items.STICK);
+		helper.assertTrue(one.getVehicle() == coach && two.getVehicle() == coach, "villagers should get in");
+		helper.assertTrue(!cow.isPassenger() && !player.isPassenger(), "nobody else should");
+		click(player, coach, Items.STICK);
+		helper.assertTrue(!one.isPassenger() && !two.isPassenger(), "villagers should get out");
+		helper.assertTrue(Math.abs(helper.relativeVec(one.position()).z - 2.5) > 0.9, "got out onto the track");
+		one.discard();
+		two.discard();
+		click(player, coach, Items.COW_SPAWN_EGG);
+		helper.assertTrue(coach.getPassengers().isEmpty(), "cows may not ride in a coach");
+		click(player, coach, Items.VILLAGER_SPAWN_EGG);
+		helper.assertValueEqual(coach.getPassengers().size(), 1, "aboard after a villager egg");
+		// An empty hand still means sitting down, beside the villager.
+		click(player, coach, Items.AIR);
+		helper.assertTrue(player.getVehicle() == coach && coach.getPassengers().size() == 2, "player should sit down");
+		player.stopRiding();
+		List.copyOf(coach.getPassengers()).forEach(Entity::discard);
+		// With no villagers about, whatever is held does not matter.
+		click(player, coach, Items.STICK);
+		helper.assertTrue(player.getVehicle() == coach, "player should sit down with something in hand");
+		cow.discard();
+		player.discard();
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60, padding = 24)
+	public void wagonCarriesOneBlock(GameTestHelper helper) {
+		eastWest(helper, 0, 12, 2);
+		Wagon wagon = couple(helper, locomotive(helper, 6, 2, Direction.EAST), wagon(helper));
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(localX(helper, wagon), 1.0, 5.0)));
+		for (Item unsuitable : new Item[] {Items.OAK_DOOR, Items.VINE, Items.BARRIER, NarrowGauge.SIGNAL.asItem(), Items.CARROT, Items.WHEAT_SEEDS, Items.STICK}) {
+			click(player, wagon, unsuitable);
+			helper.assertTrue(wagon.load().isEmpty() && player.getMainHandItem().getCount() == 1, unsuitable + " should not go in");
+		}
+		// What is inside a shulker box must come back with it.
+		ItemStack box = new ItemStack(Items.SHULKER_BOX);
+		box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 3))));
+		player.setItemInHand(InteractionHand.MAIN_HAND, box.copy());
+		wagon.interact(player, InteractionHand.MAIN_HAND, wagon.position());
+		helper.assertTrue(player.getMainHandItem().isEmpty() && ItemStack.matches(wagon.load(), box), "box should go in");
+		// The player stands to the south, on the right of a train heading east.
+		helper.assertValueEqual(wagon.loadTurn(), 1, "turned towards the player");
+		Mob villager = creature(helper, EntityTypes.VILLAGER, localX(helper, wagon), 4.5);
+		click(player, wagon, Items.STICK);
+		helper.assertTrue(!villager.isPassenger() && !wagon.load().isEmpty(), "nobody rides with a block");
+		villager.discard();
+		TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		wagon.saveWithoutId(saved);
+		Wagon loaded = wagon(helper);
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved.buildResult()));
+		helper.assertTrue(ItemStack.matches(loaded.load(), box) && loaded.loadTurn() == 1, "block should be saved");
+		click(player, wagon, Items.AIR);
+		helper.assertTrue(wagon.load().isEmpty() && ItemStack.matches(player.getMainHandItem(), box), "box should come back");
+		click(player, wagon, Items.PUMPKIN);
+		helper.assertFalse(wagon.load().isEmpty(), "pumpkin should go in");
+		AABB around = wagon.getBoundingBox().inflate(3.0);
+		wagon.discard();
+		helper.assertValueEqual(helper.getLevel().getEntitiesOfClass(ItemEntity.class, around, e -> e.getItem().is(Items.PUMPKIN)).size(), 1, "pumpkins dropped");
 		player.discard();
 		helper.succeed();
 	}

@@ -14,6 +14,8 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.EntityHitResult;
 import net.narrowgauge.block.StationBlockEntity;
@@ -99,6 +101,11 @@ public class MultiplayerTest implements FabricClientGameTest {
 			check(name.equals("Emlyn Halt"), "station was named " + name);
 			server.runOnServer(s -> ((StationBlockEntity) s.overworld().getBlockEntity(SECOND)).rename("Harbour Junction"));
 
+			// A villager in the coach and a pumpkin in a spare wagon, for the guest to see.
+			server.runCommand("summon villager 14 -60 5");
+			server.runCommand("ride @e[type=villager,limit=1] mount @e[type=narrowgauge:coach,limit=1]");
+			server.runCommand("summon narrowgauge:wagon 14 -60 9 {load:{id:\"minecraft:carved_pumpkin\",count:1},load_turn:1}");
+
 			boolean open = server.computeOnServer(s -> {
 				s.setUsesAuthentication(false);
 				return s.publishServer(MinecraftServer.MultiplayerScope.LAN, true, PORT);
@@ -117,7 +124,7 @@ public class MultiplayerTest implements FabricClientGameTest {
 			context.clickScreenButton("screen.narrowgauge.station.start_service");
 			context.waitTicks(3);
 			check(server.computeOnServer(s -> train(s).inService()), "service did not start");
-			double wagon = server.computeOnServer(s -> s.overworld().getEntities(EntityTypeTest.forClass(Wagon.class), w -> true).getFirst().getX());
+			double wagon = server.computeOnServer(s -> s.overworld().getEntities(EntityTypeTest.forClass(Wagon.class), w -> w.locomotive() != null).getFirst().getX());
 			server.runCommand("tp Host " + wagon + " -60 2.4 180 35");
 			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyUse);
@@ -169,6 +176,9 @@ public class MultiplayerTest implements FabricClientGameTest {
 			&& client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Coach, 400);
 		use(context);
 		context.waitFor(client -> client.player.getVehicle() instanceof Coach, 100);
+		check(context.computeOnClient(client -> client.player.getVehicle().getPassengers().stream().anyMatch(Villager.class::isInstance)), "guest sees no villager in the coach");
+		check(context.computeOnClient(client -> client.level.getEntitiesOfClass(Wagon.class, client.player.getBoundingBox().inflate(20.0)).stream()
+			.anyMatch(wagon -> wagon.load().is(Items.CARVED_PUMPKIN))), "guest sees no pumpkin in the wagon");
 		double start = context.computeOnClient(client -> client.player.getX());
 		context.waitFor(client -> client.player.getX() > start + 12.0, PATIENCE);
 		context.takeScreenshot("guest-1-riding");

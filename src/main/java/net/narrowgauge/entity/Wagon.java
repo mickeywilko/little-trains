@@ -1,48 +1,71 @@
 package net.narrowgauge.entity;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.fish.WaterAnimal;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.GameMasterBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.StemBlock;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.narrowgauge.NarrowGauge;
 import org.jspecify.annotations.Nullable;
 
-/** Open wagon that gives animals, villagers and players a ride. */
+/** Open wagon that gives animals, villagers and players a ride, or shows off a single block. */
 public class Wagon extends Carriage {
 	private static final int PLACES = 4;
-	/** How close animals and villagers must be to hop in, and how close if they are on the player's lead. */
-	private static final double REACH = 4.0;
+	/** How close animals must be to hop in if they are on the player's lead. */
 	private static final double LEAD_REACH = 10.0;
 	private static final double FLOOR = 8.5 / 16.0;
 	private static final double SITTING = 0.68;
+
+	private static final EntityDataAccessor<ItemStack> DATA_LOAD = SynchedEntityData.defineId(Wagon.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDataAccessor<Integer> DATA_LOAD_TURN = SynchedEntityData.defineId(Wagon.class, EntityDataSerializers.INT);
 
 	/** Things put in this wagon back when it was a chest, kept until someone comes to collect them. */
 	private final SimpleContainer oldLoad = new SimpleContainer(27);
 
 	public Wagon(EntityType<?> type, Level level) {
 		super(type, level);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+		super.defineSynchedData(entityData);
+		entityData.define(DATA_LOAD, ItemStack.EMPTY);
+		entityData.define(DATA_LOAD_TURN, 0);
 	}
 
 	public SimpleContainer oldLoad() {
@@ -86,6 +109,9 @@ public class Wagon extends Carriage {
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
+		if (!this.load().isEmpty()) {
+			return false;
+		}
 		List<Entity> everyone = new ArrayList<>(this.getPassengers());
 		everyone.add(passenger);
 		return arrange(everyone) != null;
@@ -109,33 +135,96 @@ public class Wagon extends Carriage {
 		return this.toWorldOffset(new Vec3(right, FLOOR, forward)).add(0.0, passenger.getVehicleAttachmentPoint(this).y, 0.0);
 	}
 
+	/** Big animals stand back to back, looking out over the ends, so they do not overlap. */
 	@Override
-	protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
-		super.positionRider(passenger, moveFunction);
-		if (passenger instanceof Mob) {
-			// Big animals stand back to back, looking out over the ends, so they do not overlap.
-			float facing = this.getYRot() + (size(passenger) == 2 && this.placeOf(passenger) >= 2 ? 180.0F : 0.0F);
-			passenger.setYRot(facing);
-			passenger.setYBodyRot(facing);
-			passenger.setYHeadRot(Mth.rotateIfNecessary(passenger.getYHeadRot(), facing, 60.0F));
+	protected float turnOf(Mob passenger) {
+		return size(passenger) == 2 && this.placeOf(passenger) >= 2 ? 180.0F : 0.0F;
+	}
+
+	@Override
+	protected boolean suits(Mob creature) {
+		return creature.getBbWidth() <= 1.5F && creature.getBbHeight() <= 2.0F;
+	}
+
+	@Override
+	protected String unsuitable() {
+		return "too_big";
+	}
+
+	/** The block on display, or empty. */
+	public ItemStack load() {
+		return this.entityData.get(DATA_LOAD);
+	}
+
+	/** Which way the block looks, in quarter turns to the right from the front of the wagon. */
+	public int loadTurn() {
+		return this.entityData.get(DATA_LOAD_TURN);
+	}
+
+	private void setLoad(ItemStack load, int turn) {
+		this.entityData.set(DATA_LOAD, load);
+		this.entityData.set(DATA_LOAD_TURN, turn);
+	}
+
+	/** How the block on display looks, with its face to the front, or null if there is none. */
+	public @Nullable BlockState loadState() {
+		if (!(this.load().getItem() instanceof BlockItem item)) {
+			return null;
 		}
+		BlockState state = item.getBlock().defaultBlockState();
+		if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+			state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+		} else if (state.hasProperty(BlockStateProperties.FACING) && state.getValue(BlockStateProperties.FACING).getAxis().isHorizontal()) {
+			state = state.setValue(BlockStateProperties.FACING, Direction.NORTH);
+		}
+		return state.hasProperty(BlockStateProperties.ATTACH_FACE) ? state.setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR) : state;
 	}
 
-	/** Friendly creatures only, and none too big for the wagon. */
-	private static boolean welcomes(Mob creature) {
-		return creature.isAlive() && !(creature instanceof Enemy) && !(creature instanceof WaterAnimal)
-			&& creature.getBbWidth() <= 1.5F && creature.getBbHeight() <= 2.0F && !creature.isPassenger() && !creature.isVehicle();
+	/** Seeds and food are for tempting animals, not for display. */
+	private static boolean isBlock(ItemStack stack) {
+		return stack.getItem() instanceof BlockItem item && !stack.has(DataComponents.FOOD)
+			&& !(item.getBlock() instanceof CropBlock) && !(item.getBlock() instanceof StemBlock);
 	}
 
-	private List<Mob> creaturesNear(double reach) {
-		List<Mob> creatures = new ArrayList<>(this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(reach), Wagon::welcomes));
-		creatures.sort(Comparator.comparingDouble(this::distanceToSqr));
-		return creatures;
+	/** Only what fits in one block's space and can be seen there. */
+	private static boolean fits(ItemStack stack) {
+		Block block = ((BlockItem) stack.getItem()).getBlock();
+		BlockState state = block.defaultBlockState();
+		return !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && !state.hasProperty(BlockStateProperties.BED_PART)
+			&& !(block instanceof GameMasterBlock) && !(block instanceof MultifaceBlock) && !(block instanceof VineBlock)
+			&& state.getRenderShape() != RenderShape.INVISIBLE
+			&& state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).max(Direction.Axis.Y) <= 1.0;
+	}
+
+	/** Puts the held block in the wagon, looking at the player. Returns the message to show. */
+	private String putIn(ItemStack held, Player player) {
+		if (!fits(held)) {
+			return "too_big";
+		}
+		Vec3 towards = player.position().subtract(this.position());
+		double forward = towards.dot(this.toWorldOffset(new Vec3(0.0, 0.0, 1.0)));
+		double right = towards.dot(this.toWorldOffset(new Vec3(1.0, 0.0, 0.0)));
+		int turn = Math.abs(forward) > Math.abs(right) ? (forward > 0.0 ? 0 : 2) : right > 0.0 ? 1 : 3;
+		BlockState state = ((BlockItem) held.getItem()).getBlock().defaultBlockState();
+		this.setLoad(held.copyWithCount(1), turn);
+		held.consume(1, player);
+		this.level().playSound(null, this, state.getSoundType().getPlaceSound(), SoundSource.NEUTRAL, 1.0F, 0.8F);
+		return "block_loaded";
+	}
+
+	/** Hands the block to the player, whose hand is empty. */
+	private void takeOut(Player player) {
+		ItemStack load = this.load().copy();
+		BlockState state = ((BlockItem) load.getItem()).getBlock().defaultBlockState();
+		this.setLoad(ItemStack.EMPTY, 0);
+		player.setItemInHand(InteractionHand.MAIN_HAND, load);
+		this.level().playSound(null, this, state.getSoundType().getBreakSound(), SoundSource.NEUTRAL, 1.0F, 0.8F);
 	}
 
 	/**
 	 * A spawn egg puts its creature in the wagon. Animals on the player's lead hop in. Otherwise an empty-handed player climbs in, and a player holding anything
-	 * lets out whoever is aboard, or if nobody is, invites in the animals and villagers standing nearby.
+	 * lets out whoever is aboard, or if nobody is, invites in the animals and villagers standing nearby. A block goes in an empty wagon, and an empty hand
+	 * takes it out again.
 	 */
 	@Override
 	protected InteractionResult use(Player player) {
@@ -148,13 +237,23 @@ public class Wagon extends Carriage {
 			player.sendOverlayMessage(Component.translatable("message.narrowgauge.old_load"));
 			return InteractionResult.SUCCESS_SERVER;
 		}
+		boolean waiting = Math.abs(this.syncedSpeed()) < 0.01F;
+		if (!this.load().isEmpty()) {
+			if (!waiting) {
+				player.sendOverlayMessage(Component.translatable("message.narrowgauge.wagon_moving"));
+			} else if (!player.getMainHandItem().isEmpty()) {
+				player.sendOverlayMessage(Component.translatable("message.narrowgauge.block_loaded"));
+			} else if (player.mayBuild()) {
+				this.takeOut(player);
+			}
+			return InteractionResult.SUCCESS_SERVER;
+		}
 		if (player.getMainHandItem().getItem() instanceof SpawnEggItem && player.mayBuild()) {
 			player.sendOverlayMessage(Component.translatable("message.narrowgauge." + this.hatch(player.getMainHandItem(), player)));
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		List<Mob> led = this.creaturesNear(LEAD_REACH);
 		led.removeIf(creature -> creature.getLeashHolder() != player);
-		boolean waiting = Math.abs(this.syncedSpeed()) < 0.01F;
 		if (waiting && this.welcomeAboard(led, player)) {
 			return InteractionResult.SUCCESS_SERVER;
 		}
@@ -168,6 +267,8 @@ public class Wagon extends Carriage {
 		} else if (!creatures.isEmpty()) {
 			creatures.forEach(Entity::stopRiding);
 			message = "everybody_out";
+		} else if (isBlock(player.getMainHandItem()) && player.mayBuild() && !this.isVehicle()) {
+			message = this.putIn(player.getMainHandItem(), player);
 		} else if (this.welcomeAboard(this.creaturesNear(REACH), player)) {
 			return InteractionResult.SUCCESS_SERVER;
 		} else {
@@ -177,54 +278,14 @@ public class Wagon extends Carriage {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	/** Puts the creature from a spawn egg straight into the wagon, if it may ride. Returns the message to show. */
-	private String hatch(ItemStack egg, Player player) {
-		ServerLevel level = (ServerLevel) this.level();
-		EntityType<?> type = SpawnEggItem.getType(egg);
-		// Try one out first, so that nothing appears on the track that cannot get in.
-		if (type == null || !type.canSpawn(level) || !(type.create(level, EntitySpawnReason.SPAWN_ITEM_USE) instanceof Mob sample)
-			|| sample instanceof Enemy || sample instanceof WaterAnimal) {
-			return "friends_only";
-		}
-		if (!welcomes(sample)) {
-			return "too_big";
-		}
-		if (!this.canAddPassenger(sample)) {
-			return "wagon_full";
-		}
-		Entity creature = type.spawn(level, egg, player, this.blockPosition(), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
-		if (creature == null) {
-			return "friends_only";
-		}
-		egg.consume(1, player);
-		creature.startRiding(this, true, true);
-		return "hopped_in";
-	}
-
-	/** Lets in as many as fit. Returns whether anyone got in. */
-	private boolean welcomeAboard(List<Mob> creatures, Player player) {
-		boolean any = false;
-		for (Mob creature : creatures) {
-			if (this.canAddPassenger(creature) && creature.startRiding(this, true, true)) {
-				any = true;
-				if (creature.getLeashHolder() == player) {
-					creature.removeLeash();
-					if (!player.hasInfiniteMaterials()) {
-						player.spawnAtLocation((ServerLevel) this.level(), Items.LEAD);
-					}
-				}
-			}
-		}
-		if (any) {
-			player.sendOverlayMessage(Component.translatable("message.narrowgauge.hopped_in"));
-		}
-		return any;
-	}
-
 	@Override
 	public void remove(Entity.RemovalReason reason) {
 		if (!this.level().isClientSide() && reason.shouldDestroy()) {
 			Containers.dropContents(this.level(), this, this.oldLoad);
+			if (!this.load().isEmpty()) {
+				this.spawnAtLocation((ServerLevel) this.level(), this.load().copy());
+				this.setLoad(ItemStack.EMPTY, 0);
+			}
 		}
 		super.remove(reason);
 	}
@@ -237,6 +298,10 @@ public class Wagon extends Carriage {
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
+		if (!this.load().isEmpty()) {
+			output.store("load", ItemStack.CODEC, this.load());
+			output.putInt("load_turn", this.loadTurn());
+		}
 		if (!this.oldLoad.isEmpty()) {
 			ContainerHelper.saveAllItems(output, this.oldLoad.getItems());
 		}
@@ -245,6 +310,7 @@ public class Wagon extends Carriage {
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		this.setLoad(input.read("load", ItemStack.CODEC).orElse(ItemStack.EMPTY), input.getIntOr("load_turn", 0));
 		this.oldLoad.clearContent();
 		ContainerHelper.loadAllItems(input, this.oldLoad.getItems());
 	}

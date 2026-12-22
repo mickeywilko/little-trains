@@ -1,18 +1,30 @@
 package net.narrowgauge.entity;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -28,6 +40,8 @@ import org.jspecify.annotations.Nullable;
 /** Anything a locomotive can pull. Stands still until coupled. */
 public abstract class Carriage extends RailVehicle {
 	public static final double LENGTH = 2.0;
+	/** How close creatures must be to hop in. */
+	protected static final double REACH = 4.0;
 
 	private static final EntityDataAccessor<Boolean> DATA_COUPLED = SynchedEntityData.defineId(Carriage.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Integer> DATA_COLOUR = SynchedEntityData.defineId(Carriage.class, EntityDataSerializers.INT);
@@ -206,6 +220,83 @@ public abstract class Carriage extends RailVehicle {
 
 	protected InteractionResult board(Player player) {
 		return !this.level().isClientSide() && player.startRiding(this) ? InteractionResult.SUCCESS_SERVER : InteractionResult.CONSUME;
+	}
+
+	/** Whether this kind of carriage has a place for a friendly creature like this. */
+	protected abstract boolean suits(Mob creature);
+
+	/** The message for a creature that does not suit. */
+	protected abstract String unsuitable();
+
+	/** How far a creature aboard is turned away from the front. */
+	protected float turnOf(Mob passenger) {
+		return 0.0F;
+	}
+
+	private boolean welcomes(Mob creature) {
+		return creature.isAlive() && !(creature instanceof Enemy) && !(creature instanceof WaterAnimal)
+			&& this.suits(creature) && !creature.isPassenger() && !creature.isVehicle();
+	}
+
+	protected List<Mob> creaturesNear(double reach) {
+		List<Mob> creatures = new ArrayList<>(this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(reach), this::welcomes));
+		creatures.sort(Comparator.comparingDouble(this::distanceToSqr));
+		return creatures;
+	}
+
+	/** Puts the creature from a spawn egg straight aboard, if it may ride. Returns the message to show. */
+	protected String hatch(ItemStack egg, Player player) {
+		ServerLevel level = (ServerLevel) this.level();
+		EntityType<?> type = SpawnEggItem.getType(egg);
+		// Try one out first, so that nothing appears on the track that cannot get in.
+		if (type == null || !type.canSpawn(level) || !(type.create(level, EntitySpawnReason.SPAWN_ITEM_USE) instanceof Mob sample)
+			|| sample instanceof Enemy || sample instanceof WaterAnimal) {
+			return "friends_only";
+		}
+		if (!this.welcomes(sample)) {
+			return this.unsuitable();
+		}
+		if (!this.canAddPassenger(sample)) {
+			return "wagon_full";
+		}
+		Entity creature = type.spawn(level, egg, player, this.blockPosition(), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
+		if (creature == null) {
+			return "friends_only";
+		}
+		egg.consume(1, player);
+		creature.startRiding(this, true, true);
+		return "hopped_in";
+	}
+
+	/** Lets in as many as fit. Returns whether anyone got in. */
+	protected boolean welcomeAboard(List<Mob> creatures, Player player) {
+		boolean any = false;
+		for (Mob creature : creatures) {
+			if (this.canAddPassenger(creature) && creature.startRiding(this, true, true)) {
+				any = true;
+				if (creature.getLeashHolder() == player) {
+					creature.removeLeash();
+					if (!player.hasInfiniteMaterials()) {
+						player.spawnAtLocation((ServerLevel) this.level(), Items.LEAD);
+					}
+				}
+			}
+		}
+		if (any) {
+			player.sendOverlayMessage(Component.translatable("message.narrowgauge.hopped_in"));
+		}
+		return any;
+	}
+
+	@Override
+	protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
+		super.positionRider(passenger, moveFunction);
+		if (passenger instanceof Mob creature) {
+			float facing = this.getYRot() + this.turnOf(creature);
+			passenger.setYRot(facing);
+			passenger.setYBodyRot(facing);
+			passenger.setYHeadRot(Mth.rotateIfNecessary(passenger.getYHeadRot(), facing, 60.0F));
+		}
 	}
 
 	@Override

@@ -64,6 +64,10 @@ loom {
 			property "fabric.client.gametest"
 			property "narrowgauge.role", "gallery"
 			property "narrowgauge.scenes", (project.findProperty("scenes") ?: "all").toString()
+			// To add to an existing world instead: -Pworld=<folder>, which is copied and not changed.
+			property "narrowgauge.world", (project.findProperty("world") ?: "").toString()
+			property "narrowgauge.width", (project.findProperty("width") ?: "1920").toString()
+			property "narrowgauge.look", (project.findProperty("look") ?: "").toString()
 			vmArg "-Xmx2500M"
 		}
 	}

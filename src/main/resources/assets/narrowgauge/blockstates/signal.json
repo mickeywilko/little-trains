@@ -1,35 +1,99 @@
 {
   "variants": {
-    "clear=false,facing=north": {
+    "arm=left,clear=false,facing=north": {
       "model": "narrowgauge:block/signal_danger",
       "y": 0
     },
-    "clear=false,facing=east": {
+    "arm=left,clear=false,facing=east": {
       "model": "narrowgauge:block/signal_danger",
       "y": 90
     },
-    "clear=false,facing=south": {
+    "arm=left,clear=false,facing=south": {
       "model": "narrowgauge:block/signal_danger",
       "y": 180
     },
-    "clear=false,facing=west": {
+    "arm=left,clear=false,facing=west": {
       "model": "narrowgauge:block/signal_danger",
       "y": 270
     },
-    "clear=true,facing=north": {
+    "arm=left,clear=true,facing=north": {
       "model": "narrowgauge:block/signal_clear",
       "y": 0
     },
-    "clear=true,facing=east": {
+    "arm=left,clear=true,facing=east": {
       "model": "narrowgauge:block/signal_clear",
       "y": 90
     },
-    "clear=true,facing=south": {
+    "arm=left,clear=true,facing=south": {
       "model": "narrowgauge:block/signal_clear",
       "y": 180
     },
-    "clear=true,facing=west": {
+    "arm=left,clear=true,facing=west": {
       "model": "narrowgauge:block/signal_clear",
+      "y": 270
+    },
+    "arm=right,clear=false,facing=north": {
+      "model": "narrowgauge:block/signal_danger_right",
+      "y": 0
+    },
+    "arm=right,clear=false,facing=east": {
+      "model": "narrowgauge:block/signal_danger_right",
+      "y": 90
+    },
+    "arm=right,clear=false,facing=south": {
+      "model": "narrowgauge:block/signal_danger_right",
+      "y": 180
+    },
+    "arm=right,clear=false,facing=west": {
+      "model": "narrowgauge:block/signal_danger_right",
+      "y": 270
+    },
+    "arm=right,clear=true,facing=north": {
+      "model": "narrowgauge:block/signal_clear_right",
+      "y": 0
+    },
+    "arm=right,clear=true,facing=east": {
+      "model": "narrowgauge:block/signal_clear_right",
+      "y": 90
+    },
+    "arm=right,clear=true,facing=south": {
+      "model": "narrowgauge:block/signal_clear_right",
+      "y": 180
+    },
+    "arm=right,clear=true,facing=west": {
+      "model": "narrowgauge:block/signal_clear_right",
+      "y": 270
+    },
+    "arm=short,clear=false,facing=north": {
+      "model": "narrowgauge:block/signal_danger_short",
+      "y": 0
+    },
+    "arm=short,clear=false,facing=east": {
+      "model": "narrowgauge:block/signal_danger_short",
+      "y": 90
+    },
+    "arm=short,clear=false,facing=south": {
+      "model": "narrowgauge:block/signal_danger_short",
+      "y": 180
+    },
+    "arm=short,clear=false,facing=west": {
+      "model": "narrowgauge:block/signal_danger_short",
+      "y": 270
+    },
+    "arm=short,clear=true,facing=north": {
+      "model": "narrowgauge:block/signal_clear_short",
+      "y": 0
+    },
+    "arm=short,clear=true,facing=east": {
+      "model": "narrowgauge:block/signal_clear_short",
+      "y": 90
+    },
+    "arm=short,clear=true,facing=south": {
+      "model": "narrowgauge:block/signal_clear_short",
+      "y": 180
+    },
+    "arm=short,clear=true,facing=west": {
+      "model": "narrowgauge:block/signal_clear_short",
       "y": 270
     }
   }

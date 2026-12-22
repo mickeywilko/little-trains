@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
 public final class Lineside {
 	/** How far from the rail a station board may stand, leaving room for a platform. */
 	private static final int STATION_REACH = 3;
+	/** How far from the rail a signal may stand. It belongs to the nearest track. */
+	private static final int SIGNAL_REACH = 3;
 	/** Longest section a signal looks along, in rails. */
 	private static final int MAX_SECTION = 400;
 
@@ -53,14 +55,16 @@ public final class Lineside {
 			return null;
 		}
 		Direction heading = segment.front();
-		for (Direction side : new Direction[] {heading.getCounterClockWise(), heading.getClockWise()}) {
-			for (int up = 0; up <= 1; up++) {
-				BlockPos pos = segment.pos().relative(side).above(up);
-				BlockState state = level.getBlockState(pos);
-				if (state.getBlock() instanceof SignalBlock && state.getValue(HorizontalDirectionalBlock.FACING) == heading.getOpposite()) {
-					TrackSegment rail = railFor(level, pos, state);
-					if (rail != null && rail.pos().equals(segment.pos())) {
-						return pos;
+		for (int out = 1; out <= SIGNAL_REACH; out++) {
+			for (Direction side : new Direction[] {heading.getCounterClockWise(), heading.getClockWise()}) {
+				for (int up = 0; up <= 2; up++) {
+					BlockPos pos = segment.pos().relative(side, out).above(up);
+					BlockState state = level.getBlockState(pos);
+					if (state.getBlock() instanceof SignalBlock && state.getValue(HorizontalDirectionalBlock.FACING) == heading.getOpposite()) {
+						TrackSegment rail = railFor(level, pos, state);
+						if (rail != null && rail.pos().equals(segment.pos())) {
+							return pos;
+						}
 					}
 				}
 			}
@@ -68,14 +72,16 @@ public final class Lineside {
 		return null;
 	}
 
-	/** The rail a signal controls, pointing the way its trains go. A signal between two tracks belongs to the one on its right. */
+	/** The rail a signal controls, pointing the way its trains go: the nearest, or if two are as near, the one on its right. */
 	public static @Nullable TrackSegment railFor(Level level, BlockPos signal, BlockState state) {
 		Direction heading = state.getValue(HorizontalDirectionalBlock.FACING).getOpposite();
-		for (Direction side : new Direction[] {heading.getClockWise(), heading.getCounterClockWise()}) {
-			for (int down = 0; down <= 1; down++) {
-				TrackSegment rail = Track.at(level, signal.relative(side).below(down), heading);
-				if (rail != null && rail.front() == heading) {
-					return rail;
+		for (int out = 1; out <= SIGNAL_REACH; out++) {
+			for (Direction side : new Direction[] {heading.getClockWise(), heading.getCounterClockWise()}) {
+				for (int down = 0; down <= 2; down++) {
+					TrackSegment rail = Track.at(level, signal.relative(side, out).below(down), heading);
+					if (rail != null && rail.front() == heading) {
+						return rail;
+					}
 				}
 			}
 		}

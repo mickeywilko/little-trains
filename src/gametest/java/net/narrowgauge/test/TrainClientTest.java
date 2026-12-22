@@ -11,6 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -18,6 +19,7 @@ import net.narrowgauge.block.StationBlockEntity;
 import net.narrowgauge.NarrowGauge;
 import net.narrowgauge.entity.Carriage;
 import net.narrowgauge.entity.CarriageColour;
+import net.narrowgauge.entity.Coach;
 import net.narrowgauge.entity.Locomotive;
 import net.narrowgauge.entity.LocomotiveColour;
 import net.narrowgauge.entity.Wagon;
@@ -228,6 +230,74 @@ public class TrainClientTest implements FabricClientGameTest {
 			server.runCommand("tp @a 0.5 -58 81 0 35");
 			context.waitTicks(15);
 			context.takeScreenshot("9-points");
+
+			// Green signals on either side of a train, between two, and further off, as seen by the driver.
+			server.runCommand("fill -20 -60 80 20 -50 110 air");
+			server.runCommand("kill @e[type=narrowgauge:locomotive]");
+			for (int line : new int[] {-6, 0, 2, 8}) {
+				server.runCommand("fill %1$d -60 82 %1$d -60 104 rail[shape=north_south]".formatted(line));
+			}
+			for (int post : new int[] {-5, -7, 1, 11}) {
+				server.runCommand("setblock %d -60 90 narrowgauge:signal[facing=north]".formatted(post));
+			}
+			server.runOnServer(s -> {
+				for (int line : new int[] {-6, 0, 2, 8}) {
+					Carriage carriage = NarrowGauge.COACH.create(s.overworld(), EntitySpawnReason.COMMAND);
+					carriage.placeOn(new BlockPos(line, -60, 90), Direction.SOUTH);
+					s.overworld().addFreshEntity(carriage);
+				}
+			});
+			server.runCommand("tp @a 2 -57.6 81.5 0 16");
+			context.waitTicks(20);
+			context.takeScreenshot("9-signals-red");
+			// Only trains make a signal red, so hold these green with the trains drawn in place.
+			server.runCommand("tick freeze");
+			for (int post : new int[] {-5, -7, 1, 11}) {
+				String arm = post == -5 ? "left" : post == -7 ? "right" : post == 1 ? "short" : "left";
+				server.runCommand("setblock %d -60 90 narrowgauge:signal[facing=north,clear=true,arm=%s]".formatted(post, arm));
+			}
+			context.waitTicks(10);
+			context.takeScreenshot("9-signals-green");
+			server.runCommand("tick unfreeze");
+
+			// Villagers sitting in coaches, and blocks in wagons, put there by clicking.
+			server.runCommand("fill -20 -60 80 20 -50 110 air");
+			server.runCommand("kill @e[type=!player]");
+			server.runCommand("gamemode creative @a");
+			server.runCommand("fill -12 -60 90 12 -60 90 rail[shape=east_west]");
+			server.runOnServer(s -> {
+				for (int i = 0; i < 8; i++) {
+					Carriage carriage = (i < 2 ? NarrowGauge.COACH : NarrowGauge.WAGON).create(s.overworld(), EntitySpawnReason.COMMAND);
+					carriage.placeOn(new BlockPos(-11 + 3 * i, -60, 90), Direction.EAST);
+					carriage.setColour(CarriageColour.values()[i]);
+					s.overworld().addFreshEntity(carriage);
+				}
+			});
+			String[][] loads = {{"villager_spawn_egg", "villager_spawn_egg", "villager_spawn_egg"}, {"villager_spawn_egg", "wandering_trader_spawn_egg"},
+				{"carved_pumpkin"}, {"chest"}, {"oak_leaves"}, {"red_shulker_box"}, {"poppy"}, {"glass"}};
+			for (int i = 0; i < loads.length; i++) {
+				server.runCommand("tp @a %.1f -60 88 0 20".formatted(-10.5 + 3 * i));
+				for (String item : loads[i]) {
+					server.runCommand("item replace entity @a weapon.mainhand with " + item);
+					use(context);
+				}
+			}
+			server.runOnServer(s -> {
+				for (Wagon wagon : s.overworld().getEntities(EntityTypeTest.forClass(Wagon.class), w -> true)) {
+					check(!wagon.load().isEmpty(), "a wagon was not loaded");
+				}
+				List<? extends Villager> villagers = s.overworld().getEntities(EntityTypeTest.forClass(Villager.class), v -> true);
+				check(villagers.size() == 4 && villagers.stream().allMatch(v -> v.getVehicle() instanceof Coach), "villagers are not all in coaches");
+				villagers.getFirst().setBaby(true);
+			});
+			server.runCommand("item replace entity @a weapon.mainhand with air");
+			server.runCommand("gamemode spectator @a");
+			String[] views = {"-9 -59.7 86.9 0 8", "-13.2 -59 87.2 -50 15", "-1.5 -58.8 85.5 0 14", "7.5 -58.8 85.5 0 14", "-9 -58.6 93.2 180 18"};
+			for (int i = 0; i < views.length; i++) {
+				server.runCommand("tp @a " + views[i]);
+				context.waitTicks(12);
+				context.takeScreenshot("10-aboard-" + i);
+			}
 		}
 	}
 }

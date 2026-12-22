@@ -508,6 +508,11 @@ public class Locomotive extends RailVehicle {
 		double moved = forwards ? step : -step;
 		this.path.move(moved);
 		this.path.trim(length);
+		TrackSegment leading = this.path.inTravelOrder(forwards).getLast();
+		BlockState rail = this.level().getBlockState(leading.pos());
+		if (rail.getBlock() instanceof PointsBlock points) {
+			points.entered(this.level(), leading.pos(), rail, leading.back());
+		}
 		this.nudgeBystanders(forwards, length);
 		return moved;
 	}

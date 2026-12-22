@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "net.narrowgauge.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["LivingEntityRendererMixin", "VillagerModelMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

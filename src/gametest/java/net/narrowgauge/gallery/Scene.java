@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * One railway to build and photograph.
  *
- * @param trains each train's carriages from the front: P is a coach with people, C an empty coach, W a wagon of animals
+ * @param trains each train's carriages from the front: P is a coach with people, C an empty coach, V a coach of villagers, W a wagon of animals, B a wagon with a block
  * @param riders who travels in the wagons, one entry per wagon in turn
  * @param run    whether the trains are photographed on the move rather than at the station
  */
@@ -20,6 +20,11 @@ record Scene(String id, ResourceKey<Biome> biome, String station, int time, Stri
 	List<List<EntityType<?>>> riders, List<EntityType<?>> trackside, Wood wood, Block ballast, Block stone, boolean trestle, boolean sea) {
 
 	record Wood(Block planks, Block log, Block stairs, Block slab, Block fence, Block roof) {
+	}
+
+	/** Whether the line splits in two and joins up again, with trains taking turns. */
+	boolean split() {
+		return this.id.equals("split");
 	}
 
 	private static final Wood OAK = new Wood(Blocks.OAK_PLANKS, Blocks.OAK_LOG, Blocks.OAK_STAIRS, Blocks.OAK_SLAB, Blocks.OAK_FENCE, Blocks.DARK_OAK_STAIRS);
@@ -62,6 +67,13 @@ record Scene(String id, ResourceKey<Biome> biome, String station, int time, Stri
 			List.of(EntityTypes.RABBIT, EntityTypes.SHEEP, EntityTypes.COW), OAK, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false),
 		new Scene("dusk", Biomes.PLAINS, "Lantern Green", 12900, "clear", false, List.of("PPPP", "WW"),
 			List.of(List.of(EntityTypes.CAT, EntityTypes.WOLF, EntityTypes.VILLAGER), List.of(EntityTypes.HORSE)),
-			List.of(EntityTypes.HORSE, EntityTypes.COW), SPRUCE, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false)
+			List.of(EntityTypes.HORSE, EntityTypes.COW), SPRUCE, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false),
+		new Scene("split", Biomes.PLAINS, "Two Way Junction", 3000, "clear", true, List.of("PW", "WW", "PP"),
+			List.of(List.of(EntityTypes.SHEEP, EntityTypes.SHEEP), List.of(EntityTypes.COW, EntityTypes.CHICKEN), List.of(EntityTypes.PIG, EntityTypes.PIG)),
+			List.of(EntityTypes.SHEEP, EntityTypes.COW), OAK, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false),
+		new Scene("villagers", Biomes.CHERRY_GROVE, "Petal Halt", 2000, "clear", true, List.of("VVV"),
+			List.of(), List.of(EntityTypes.SHEEP, EntityTypes.PIG), CHERRY, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false),
+		new Scene("blocks", Biomes.FLOWER_FOREST, "Market Lane", 2500, "clear", true, List.of("BBBBBB"),
+			List.of(), List.of(EntityTypes.RABBIT, EntityTypes.SHEEP), OAK, Blocks.GRAVEL, Blocks.STONE_BRICKS, false, false)
 	);
 }

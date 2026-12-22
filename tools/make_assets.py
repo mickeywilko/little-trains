@@ -531,19 +531,22 @@ def lineside():
         write_json(ASSETS / f"models/block/{name}.json",
                    {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": textures, "display": display, "elements": elements})
 
-    # Drivers see the north face; the arm points to their left, away from the track.
-    for name, clear in (("signal_danger", False), ("signal_clear", True)):
+    # Drivers see the north face. The game picks the arm that keeps clear of the track; the short one stays between two tracks.
+    arms = {"left": ([4.5, 24, 6.4], [21, 28, 7], -45), "right": ([-5, 24, 6.4], [11.5, 28, 7], 45), "short": ([3, 24, 6.4], [13, 28, 7], -45)}
+    signals = [(arm, clear, f"signal_{'clear' if clear else 'danger'}{'' if arm == 'left' else '_' + arm}") for arm in arms for clear in (False, True)]
+    for arm, clear, name in signals:
         lamp = "lamp_green" if clear else "lamp_red"
+        lo, hi, lowered = arms[arm]
         model(name, ["cream", "black", "signal_arm", lamp], [
             cube([5, 0, 5], [11, 2, 11], "black"),
             cube([7, 2, 7], [9, 30, 9], "cream"),
             cube([6.5, 30, 6.5], [9.5, 32, 9.5], "black"),
-            cube([4.5, 24, 6.4], [21, 28, 7], "signal_arm", -45 if clear else None),
+            cube(lo, hi, "signal_arm", lowered if clear else None),
             cube([5.5, 17, 5], [10.5, 22, 7], "black", faces={"north": lamp}),
         ])
     write_json(ASSETS / "blockstates/signal.json", {"variants": {
-        f"clear={str(c).lower()},facing={f}": {"model": f"narrowgauge:block/signal_{'clear' if c else 'danger'}", "y": y}
-        for c in (False, True) for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+        f"arm={arm},clear={str(clear).lower()},facing={f}": {"model": f"narrowgauge:block/{name}", "y": y}
+        for arm, clear, name in signals for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
     write_json(ASSETS / "items/signal.json", {"model": {"type": "minecraft:model", "model": "narrowgauge:block/signal_danger"}})
 
     model("station", ["maroon", "cream", "roof"], [

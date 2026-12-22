@@ -1,10 +1,12 @@
 package net.narrowgauge.block;
 
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -17,31 +19,56 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.narrowgauge.track.Lineside;
+import net.narrowgauge.track.Track;
 import org.jspecify.annotations.Nullable;
 
 /** Semaphore signal. {@code FACING} is the side drivers see, so it applies to trains heading the opposite way. */
 public class SignalBlock extends HorizontalDirectionalBlock {
+	/** Where the arm points, as the driver sees it. Short is for a signal squeezed between two tracks. */
+	public enum Arm implements StringRepresentable {
+		LEFT, RIGHT, SHORT;
+
+		@Override
+		public String getSerializedName() {
+			return this.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
 	public static final BooleanProperty CLEAR = BooleanProperty.create("clear");
+	public static final EnumProperty<Arm> ARM = EnumProperty.create("arm", Arm.class);
 	private static final int UPDATE_TICKS = 8;
 	private static final VoxelShape SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 32.0, 11.0);
 	private static final VoxelShape COLLISION = Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
 
 	public SignalBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH).setValue(CLEAR, false));
+		this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH).setValue(CLEAR, false).setValue(ARM, Arm.LEFT));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, CLEAR);
+		builder.add(FACING, CLEAR, ARM);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+		Direction facing = context.getHorizontalDirection().getOpposite();
+		return this.defaultBlockState().setValue(FACING, facing).setValue(ARM, arm(context.getLevel(), context.getClickedPos(), facing));
+	}
+
+	/** Points the arm away from any track right beside the signal, so it never touches a passing train. */
+	private static Arm arm(Level level, BlockPos pos, Direction facing) {
+		boolean left = isTrack(level, pos.relative(facing.getClockWise()));
+		boolean right = isTrack(level, pos.relative(facing.getCounterClockWise()));
+		return !left ? Arm.LEFT : right ? Arm.SHORT : Arm.RIGHT;
+	}
+
+	private static boolean isTrack(Level level, BlockPos pos) {
+		return Track.shapeAt(level, pos) != null || Track.shapeAt(level, pos.below()) != null || Track.shapeAt(level, pos.above()) != null;
 	}
 
 	@Override
@@ -60,9 +87,9 @@ public class SignalBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		boolean clear = Lineside.isClear(level, pos, state, null);
-		if (clear != state.getValue(CLEAR)) {
-			level.setBlock(pos, state.setValue(CLEAR, clear), Block.UPDATE_CLIENTS);
+		BlockState right = state.setValue(CLEAR, Lineside.isClear(level, pos, state, null)).setValue(ARM, arm(level, pos, state.getValue(FACING)));
+		if (right != state) {
+			level.setBlock(pos, right, Block.UPDATE_CLIENTS);
 		}
 		level.scheduleTick(pos, this, UPDATE_TICKS);
 	}

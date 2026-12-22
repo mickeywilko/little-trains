@@ -1,14 +1,18 @@
 package net.narrowgauge.gallery;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,9 +31,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.narrowgauge.NarrowGauge;
 import net.narrowgauge.entity.Carriage;
 import net.narrowgauge.entity.CarriageColour;
+import net.narrowgauge.entity.Coach;
 import net.narrowgauge.entity.Locomotive;
+import net.narrowgauge.entity.LocomotiveColour;
 import net.narrowgauge.entity.RailVehicle;
 import net.narrowgauge.entity.Wagon;
+import org.apache.commons.io.FileUtils;
 
 /** Builds a showcase world of railways in different biomes and photographs them. Run with "runGalleryGameTest". */
 public class Gallery implements FabricClientGameTest {
@@ -38,6 +45,10 @@ public class Gallery implements FabricClientGameTest {
 
 	private final List<Mob> stilled = new ArrayList<>();
 	private static final String[] FACES = {"steve", "noor", "kai", "zuri", "alex", "efe", "sunny", "makena", "ari"};
+	private static final String[] TRADES = {"farmer", "librarian", "cleric", "cartographer", "butcher", "armorer", "shepherd", "fletcher", "fisherman"};
+	private static final String[] BLOCKS = {"carved_pumpkin", "chest", "bookshelf", "bee_nest", "azalea", "cake", "melon", "diamond_block"};
+	private int trade;
+	private int block;
 	private int colour;
 	private int face;
 
@@ -52,7 +63,21 @@ public class Gallery implements FabricClientGameTest {
 			client.options.simulationDistance().set(6);
 			client.options.fov().set(55);
 		});
-		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
+		TestWorldSave added = null;
+		String existing = System.getProperty("narrowgauge.world", "");
+		if (!existing.isEmpty()) {
+			// Adds to a world that already exists: swap its files in for those of a new, empty one.
+			try (TestSingleplayerContext empty = context.worldBuilder().create()) {
+				added = empty.getWorldSave();
+			}
+			try {
+				FileUtils.deleteDirectory(added.getSaveDirectory().toFile());
+				FileUtils.copyDirectory(Path.of(existing).toFile(), added.getSaveDirectory().toFile());
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+		try (TestSingleplayerContext world = added != null ? added.open() : context.worldBuilder().setUseConsistentSettings(false).adjustSettings(settings -> {
 			settings.setName("Little Trains Showcase");
 			settings.setSeed("little trains");
 			settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
@@ -72,6 +97,13 @@ public class Gallery implements FabricClientGameTest {
 						server.runCommand("tick unfreeze");
 					}
 				}
+			}
+			// Pictures from chosen places, each "x y z yaw pitch".
+			String[] places = System.getProperty("narrowgauge.look", "").split(";");
+			for (int i = 0; i < places.length && !places[i].isBlank(); i++) {
+				server.runCommand("tp @a " + places[i]);
+				settle(context);
+				context.takeScreenshot(TestScreenshotOptions.of("look-" + i).withSize(1280, 720).disableCounterPrefix());
 			}
 			server.runCommand("gamemode creative @a");
 			server.runCommand("time set 1000");
@@ -101,6 +133,11 @@ public class Gallery implements FabricClientGameTest {
 		NarrowGauge.LOGGER.info("GALLERY {} landscape ready after {}s", scene.id(), (System.currentTimeMillis() - built) / 1000);
 		List<Locomotive> trains = server.computeOnServer(s -> this.trains(s.overworld(), railway));
 		context.waitTicks(scene.run() ? 130 : 30);
+		if (scene.split()) {
+			watchTurns(context, server, railway, trains);
+			// Photograph a train just as it turns off.
+			server.waitFor(s -> trains.stream().anyMatch(train -> train.standsOnAny(Set.of(railway.rails.get(railway.rails.indexOf(railway.splitAt()) + 6)))), 1200);
+		}
 		server.runCommand("time set " + scene.time());
 		server.runCommand("tick freeze");
 		context.waitTicks(3);
@@ -117,7 +154,7 @@ public class Gallery implements FabricClientGameTest {
 				NarrowGauge.LOGGER.info("GALLERY {} {} photographed before every chunk was drawn", scene.id(), shot.name());
 			}
 			context.waitTicks(4);
-			context.takeScreenshot(TestScreenshotOptions.of(scene.id() + "-" + shot.name()).withSize(1920, 1080).disableCounterPrefix());
+			context.takeScreenshot(TestScreenshotOptions.of(scene.id() + "-" + shot.name()).withSize(Integer.getInteger("narrowgauge.width", 1920), Integer.getInteger("narrowgauge.width", 1920) * 9 / 16).disableCounterPrefix());
 		}
 		server.runOnServer(s -> {
 			this.stilled.forEach(mob -> mob.setNoAi(false));
@@ -129,6 +166,28 @@ public class Gallery implements FabricClientGameTest {
 		context.waitTicks(2);
 		NarrowGauge.LOGGER.info("GALLERY {} at {} built {}s total {}s {}", scene.id(), railway.beside(26, 3, 1).toShortString(), (built - start) / 1000,
 			(System.currentTimeMillis() - start) / 1000, shots.stream().map(x -> x.name() + "=" + Math.round(x.score() * 10) / 10.0).toList());
+	}
+
+	/** Checks that trains really do go one way and then the other. */
+	private static void watchTurns(ClientGameTestContext context, TestServerContext server, RailwayBuilder railway, List<Locomotive> trains) {
+		List<String> seen = new ArrayList<>();
+		List<Integer> ways = new ArrayList<>();
+		List<BlockPos> watched = railway.ways();
+		for (int i = 0; i < 400 && ways.size() < 7; i++) {
+			context.waitTicks(5);
+			server.runOnServer(s -> {
+				for (int way = 0; way < 2; way++) {
+					for (Locomotive train : trains) {
+						String sight = train.colour().id() + (way == 0 ? " short" : " long");
+						if (train.standsOnAny(Set.of(watched.get(way))) && (seen.isEmpty() || !seen.getLast().equals(sight)) && !(seen.size() > 1 && seen.get(seen.size() - 2).equals(sight))) {
+							seen.add(sight);
+							ways.add(way);
+						}
+					}
+				}
+			});
+		}
+		NarrowGauge.LOGGER.info("GALLERY split ways taken: {}", seen);
 	}
 
 	/** Waits until no more landscape has arrived for a while. */
@@ -148,7 +207,7 @@ public class Gallery implements FabricClientGameTest {
 		Scene scene = railway.scene;
 		int wagons = 0;
 		// The first train stands at the station, the next on the far side of the loop.
-		int[] places = {scene.run() ? 38 : 43, 38 + railway.rails.size() / 2};
+		int[] places = scene.split() ? new int[] {40, 80, 198} : new int[] {scene.run() ? 38 : 43, 38 + railway.rails.size() / 2};
 		for (int t = 0; t < scene.trains().size(); t++) {
 			int index = places[t] % railway.rails.size();
 			while (railway.headings.get(index) != railway.headings.get(index - 2) || railway.headings.get(index) != railway.headings.get(index + 1)) {
@@ -158,10 +217,13 @@ public class Gallery implements FabricClientGameTest {
 			if (train.placeOn(railway.rails.get(index), railway.headings.get(index)) == null) {
 				throw new AssertionError("no track for a train");
 			}
+			if (scene.split()) {
+				train.setColour(LocomotiveColour.values()[t]);
+			}
 			level.addFreshEntity(train);
 			this.seat(level, train, EntityTypes.MANNEQUIN);
 			for (char kind : scene.trains().get(t).toCharArray()) {
-				Carriage carriage = (kind == 'W' ? NarrowGauge.WAGON : NarrowGauge.COACH).create(level, EntitySpawnReason.COMMAND);
+				Carriage carriage = (kind == 'W' || kind == 'B' ? NarrowGauge.WAGON : NarrowGauge.COACH).create(level, EntitySpawnReason.COMMAND);
 				carriage.setColour(CarriageColour.values()[this.colour++ % CarriageColour.values().length]);
 				if (!train.couple(carriage)) {
 					NarrowGauge.LOGGER.info("GALLERY {} no room for a carriage", scene.id());
@@ -171,6 +233,12 @@ public class Gallery implements FabricClientGameTest {
 				if (kind == 'W') {
 					for (EntityType<?> rider : scene.riders().get(wagons++ % scene.riders().size())) {
 						this.seat(level, carriage, rider);
+					}
+				} else if (kind == 'B') {
+					command(level, "data merge entity " + carriage.getStringUUID() + " {load:{id:\"minecraft:" + BLOCKS[this.block++ % BLOCKS.length] + "\",count:1},load_turn:1}");
+				} else if (kind == 'V') {
+					for (int i = 0; i < 3; i++) {
+						this.seat(level, carriage, EntityTypes.VILLAGER);
 					}
 				} else if (kind == 'P') {
 					for (int i = 0; i < 2 + railway.random.nextInt(3); i++) {
@@ -197,11 +265,16 @@ public class Gallery implements FabricClientGameTest {
 		return trains;
 	}
 
+	private static void command(ServerLevel level, String command) {
+		level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), command);
+	}
+
 	private void seat(ServerLevel level, RailVehicle vehicle, EntityType<?> type) {
-		if (type == EntityTypes.MANNEQUIN) {
+		if (type == EntityTypes.MANNEQUIN || type == EntityTypes.VILLAGER && vehicle instanceof Coach) {
 			String place = "%.2f %.2f %.2f".formatted(vehicle.getX(), vehicle.getY() + 1.0, vehicle.getZ());
-			level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(),
-				"summon mannequin " + place + " {hide_description:1b,profile:{texture:\"minecraft:entity/player/wide/" + FACES[this.face++ % FACES.length] + "\",model:\"wide\"},Tags:[\"boarding\"]}");
+			command(level, type == EntityTypes.VILLAGER
+				? "summon villager " + place + " {VillagerData:{profession:\"minecraft:" + TRADES[this.trade++ % TRADES.length] + "\",level:3,type:\"minecraft:plains\"},Tags:[\"boarding\"]}"
+				: "summon mannequin " + place + " {hide_description:1b,profile:{texture:\"minecraft:entity/player/wide/" + FACES[this.face++ % FACES.length] + "\",model:\"wide\"},Tags:[\"boarding\"]}");
 			for (Entity person : level.getEntities((Entity) null, vehicle.getBoundingBox().inflate(3.0), e -> e.entityTags().contains("boarding"))) {
 				person.removeTag("boarding");
 				person.startRiding(vehicle, true, false);
@@ -249,6 +322,11 @@ public class Gallery implements FabricClientGameTest {
 		}
 		Vec3 board = Vec3.atCenterOf(railway.board).add(3.0, 1.0, 1.0);
 		best.add(this.search(level, "station", board, List.of(board, Vec3.atCenterOf(railway.beside(34, 4, 2)), Vec3.atCenterOf(railway.beside(40, 1, 1))), 0.0F, 0, 50, 13, 20, 6, 18));
+		if (railway.scene.split()) {
+			Vec3 split = Vec3.atCenterOf(railway.splitAt());
+			best.add(this.search(level, "split", split, List.of(split, split.add(-8.0, 0.0, 0.0), split.add(0.0, 0.0, -8.0)), 90.0F, 100, 180, 9, 14, 25, 45));
+			best.add(this.search(level, "overview", split.add(-14.0, 0.0, -4.0), List.of(split), 90.0F, 60, 150, 34, 46, 30, 45));
+		}
 		best.removeIf(shot -> shot.score() < 0.0);
 		return best;
 	}

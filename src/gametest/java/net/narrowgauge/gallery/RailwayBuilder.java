@@ -3,6 +3,7 @@ package net.narrowgauge.gallery;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.narrowgauge.NarrowGauge;
+import net.narrowgauge.block.PointsBlock;
 import net.narrowgauge.block.StationBlock;
 import net.narrowgauge.block.StationBlockEntity;
 
@@ -32,6 +35,10 @@ final class RailwayBuilder {
 	private static final int H = 38;
 	/** Corners of the loop, starting along the main straight. */
 	private static final int[][] CORNERS = {{0, H}, {W, H}, {W, 14}, {W - 16, 14}, {W - 16, 0}, {12, 0}, {12, 16}, {0, 16}};
+	/** The same loop with the last two bends in line, so that a shorter way can run straight between them. */
+	private static final int[][] SPLIT_CORNERS = {{0, H}, {W, H}, {W, 16}, {W - 16, 16}, {W - 16, 0}, {12, 0}, {12, 16}, {0, 16}};
+	private static final int SPLIT = 102;
+	private static final int JOIN = 170;
 	private static final int EDGE = 6;
 
 	final ServerLevel level;
@@ -39,6 +46,8 @@ final class RailwayBuilder {
 	final RandomSource random = RandomSource.create(5);
 	final List<BlockPos> rails = new ArrayList<>();
 	final List<Direction> headings = new ArrayList<>();
+	/** The shorter way at a split, all heading west. */
+	private final List<BlockPos> shortcut = new ArrayList<>();
 	private final Map<Long, int[]> nearest = new HashMap<>();
 	BlockPos board;
 	int y;
@@ -50,8 +59,7 @@ final class RailwayBuilder {
 
 	/** Picks the most suitable patch of the biome near {@code found}. */
 	BlockPos chooseSite(BlockPos found) {
-		BlockPos best = null;
-		double bestCost = Double.MAX_VALUE;
+		Map<BlockPos, Double> sites = new HashMap<>();
 		for (int ox = -256; ox <= 256; ox += 32) {
 			for (int oz = -256; oz <= 256; oz += 32) {
 				int x0 = found.getX() + ox - W / 2;
@@ -75,14 +83,31 @@ final class RailwayBuilder {
 				int middle = heights.get(heights.size() / 2);
 				double cost = heights.stream().mapToDouble(h -> Math.pow(Math.abs(h - middle), 1.3)).sum() + wrong * 40.0;
 				cost += this.scene.sea() ? (heights.size() - wet) * 20.0 : wet * 12.0;
-				if (cost < bestCost) {
-					bestCost = cost;
-					best = new BlockPos(x0, middle + (this.scene.sea() ? 4 : 1), z0);
+				sites.put(new BlockPos(x0, middle + (this.scene.sea() ? 4 : 1), z0), cost);
+			}
+		}
+		for (BlockPos site : sites.keySet().stream().sorted(Comparator.comparingDouble(sites::get)).toList()) {
+			if (!this.hasRailway(site)) {
+				NarrowGauge.LOGGER.info("GALLERY {} site {} cost {}", this.scene.id(), site.toShortString(), Math.round(sites.get(site)));
+				return site;
+			}
+		}
+		throw new AssertionError("no free site");
+	}
+
+	/** Whether there is already track in or near this place. */
+	private boolean hasRailway(BlockPos site) {
+		for (int x = site.getX() - 24; x <= site.getX() + W + 24; x++) {
+			for (int z = site.getZ() - 24; z <= site.getZ() + H + 24; z++) {
+				int top = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+				for (int h = top; h >= top - 1; h--) {
+					if (this.level.getBlockState(new BlockPos(x, h, z)).getBlock() instanceof BaseRailBlock) {
+						return true;
+					}
 				}
 			}
 		}
-		NarrowGauge.LOGGER.info("GALLERY {} site {} cost {}", this.scene.id(), best.toShortString(), Math.round(bestCost));
-		return best;
+		return false;
 	}
 
 	private int base(int x, int z, Heightmap.Types type) {
@@ -117,6 +142,10 @@ final class RailwayBuilder {
 			this.set(this.rails.get(i), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, shape(in.getOpposite(), this.headings.get(i))));
 		}
 		this.station();
+		if (this.scene.split()) {
+			this.split();
+			return;
+		}
 		for (int corner = 0; corner < this.rails.size(); corner += this.rails.size() / 3) {
 			this.signal(corner + 6);
 		}
@@ -124,9 +153,10 @@ final class RailwayBuilder {
 
 	/** Works out every rail, and for the ground around, how far away the nearest rail is. */
 	private void plan(BlockPos site) {
-		for (int c = 0; c < CORNERS.length; c++) {
-			int[] from = CORNERS[c];
-			int[] to = CORNERS[(c + 1) % CORNERS.length];
+		int[][] corners = this.scene.split() ? SPLIT_CORNERS : CORNERS;
+		for (int c = 0; c < corners.length; c++) {
+			int[] from = corners[c];
+			int[] to = corners[(c + 1) % corners.length];
 			int dx = Integer.signum(to[0] - from[0]);
 			int dz = Integer.signum(to[1] - from[1]);
 			Direction heading = Direction.getApproximateNearest(dx, 0.0, dz);
@@ -135,8 +165,15 @@ final class RailwayBuilder {
 				this.headings.add(heading);
 			}
 		}
-		for (int i = 0; i < this.rails.size(); i++) {
-			BlockPos rail = this.rails.get(i);
+		List<BlockPos> all = new ArrayList<>(this.rails);
+		if (this.scene.split()) {
+			for (BlockPos pos = this.rails.get(SPLIT).west(); !pos.equals(this.rails.get(JOIN)); pos = pos.west()) {
+				this.shortcut.add(pos);
+			}
+			all.addAll(this.shortcut);
+		}
+		for (int i = 0; i < all.size(); i++) {
+			BlockPos rail = all.get(i);
 			for (int dx = -EDGE; dx <= EDGE; dx++) {
 				for (int dz = -EDGE; dz <= EDGE; dz++) {
 					int d = Math.max(Math.abs(dx), Math.abs(dz));
@@ -417,12 +454,49 @@ final class RailwayBuilder {
 		}
 	}
 
+	/** Lets trains take turns: one goes the long way round, the next takes the shortcut. */
+	private void split() {
+		for (BlockPos pos : this.shortcut) {
+			this.set(pos, Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.EAST_WEST));
+		}
+		BlockState points = NarrowGauge.POINTS.defaultBlockState();
+		this.set(this.rails.get(JOIN), points.setValue(PointsBlock.FACING, Direction.EAST));
+		this.set(this.rails.get(SPLIT), points.setValue(PointsBlock.FACING, Direction.WEST).setValue(PointsBlock.TURNS, PointsBlock.Turns.WAITING));
+		// Before the station, after it, before the split, on the long way after the split and before the join, and past the join.
+		for (int index : new int[] {6, 50, 78, SPLIT - 5, SPLIT + 9, JOIN - 6, JOIN + 16}) {
+			this.signal(index);
+		}
+		this.signal(this.shortcut.get(8), Direction.WEST);
+		this.signal(this.shortcut.get(this.shortcut.size() - 5), Direction.WEST);
+		BlockPos sign = this.rails.get(SPLIT).offset(-3, 0, 2);
+		if (this.level.getBlockState(sign.below()).isAir()) {
+			this.set(sign.below(), this.scene.wood().planks().defaultBlockState());
+		}
+		this.set(sign, Blocks.OAK_SIGN.defaultBlockState());
+		this.level.getServer().getCommands().performPrefixedCommand(this.level.getServer().createCommandSourceStack().withSuppressedOutput(),
+			"data merge block %d %d %d {front_text:{messages:[\"\",\"Trains take\",\"turns here!\",\"\"]},back_text:{messages:[\"\",\"Trains take\",\"turns here!\",\"\"]}}".formatted(sign.getX(), sign.getY(), sign.getZ()));
+	}
+
+	/** Where the line splits. */
+	BlockPos splitAt() {
+		return this.rails.get(SPLIT);
+	}
+
+	/** One rail of the shortcut and one of the long way, to see which way a train went. */
+	List<BlockPos> ways() {
+		return List.of(this.shortcut.get(this.shortcut.size() / 2), this.rails.get((SPLIT + JOIN) / 2));
+	}
+
 	private void signal(int index) {
 		Direction heading = this.headings.get(index);
 		if (this.headings.get(index - 1) != heading || this.headings.get(index + 1) != heading) {
 			return;
 		}
-		BlockPos pos = this.rails.get(index).relative(heading.getClockWise());
+		this.signal(this.rails.get(index), heading);
+	}
+
+	private void signal(BlockPos rail, Direction heading) {
+		BlockPos pos = rail.relative(heading.getClockWise());
 		this.set(pos, NarrowGauge.SIGNAL.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, heading.getOpposite()));
 	}
 

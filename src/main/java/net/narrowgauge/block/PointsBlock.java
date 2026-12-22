@@ -58,22 +58,35 @@ public class PointsBlock extends BaseRailBlock {
 		}
 	}
 
+	/** Whether trains take turns: each one that splits off here leaves the points set another way for the next. */
+	public enum Turns implements StringRepresentable {
+		OFF, WAITING, PASSING;
+
+		@Override
+		public String getSerializedName() {
+			return this.name().toLowerCase(Locale.ROOT);
+		}
+	}
+
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 	public static final EnumProperty<Exit> EXIT = EnumProperty.create("exit", Exit.class);
+	public static final EnumProperty<Turns> TURNS = EnumProperty.create("turns", Turns.class);
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	/** Always follows from the facing and exit; the game's own rail code needs it. */
 	public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE;
 	private static final int RETRY_TICKS = 10;
+	/** How often to look whether a train has gone by. */
+	private static final int PASSING_TICKS = 4;
 
 	public PointsBlock(BlockBehaviour.Properties properties) {
 		super(false, properties);
 		this.registerDefaultState(withShape(this.defaultBlockState()
-			.setValue(FACING, Direction.NORTH).setValue(EXIT, Exit.STRAIGHT).setValue(POWERED, false).setValue(WATERLOGGED, false)));
+			.setValue(FACING, Direction.NORTH).setValue(EXIT, Exit.STRAIGHT).setValue(TURNS, Turns.OFF).setValue(POWERED, false).setValue(WATERLOGGED, false)));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, EXIT, POWERED, SHAPE, WATERLOGGED);
+		builder.add(FACING, EXIT, TURNS, POWERED, SHAPE, WATERLOGGED);
 	}
 
 	@Override
@@ -186,7 +199,27 @@ public class PointsBlock extends BaseRailBlock {
 
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-		this.updateState(state, level, pos, this);
+		if (state.getValue(TURNS) == Turns.PASSING) {
+			if (isOccupied(level, pos)) {
+				level.scheduleTick(pos, this, PASSING_TICKS);
+			} else {
+				Exit exit = state.getValue(POWERED) ? state.getValue(EXIT) : after(exits(level, pos, state), state.getValue(EXIT));
+				this.set(level, pos, state.setValue(TURNS, Turns.WAITING), exit);
+			}
+		}
+		this.updateState(level.getBlockState(pos), level, pos, this);
+	}
+
+	private static Exit after(List<Exit> exits, Exit exit) {
+		return exits.get((exits.indexOf(exit) + 1) % exits.size());
+	}
+
+	/** Called while the front of a train is on the points, having come in from the side {@code from}. */
+	public void entered(Level level, BlockPos pos, BlockState state, Direction from) {
+		if (state.getValue(TURNS) == Turns.WAITING && from == state.getValue(FACING).getOpposite()) {
+			level.setBlock(pos, state.setValue(TURNS, Turns.PASSING), Block.UPDATE_CLIENTS);
+			level.scheduleTick(pos, this, PASSING_TICKS);
+		}
 	}
 
 	private void set(Level level, BlockPos pos, BlockState state, Exit exit) {
@@ -226,9 +259,11 @@ public class PointsBlock extends BaseRailBlock {
 			} else if (exits.size() < 2) {
 				message = "points_need_branch";
 			} else {
-				Exit exit = exits.get((exits.indexOf(state.getValue(EXIT)) + 1) % exits.size());
-				this.set(level, pos, state, exit);
-				message = "points_" + exit.getSerializedName();
+				// Each way in turn, then taking turns, then round again.
+				boolean turns = state.getValue(TURNS) == Turns.OFF && state.getValue(EXIT) == exits.getLast();
+				Exit exit = state.getValue(TURNS) == Turns.OFF ? after(exits, state.getValue(EXIT)) : exits.getFirst();
+				this.set(level, pos, state.setValue(TURNS, turns ? Turns.WAITING : Turns.OFF), exit);
+				message = turns ? "points_turns" : "points_" + exit.getSerializedName();
 			}
 			player.sendOverlayMessage(Component.translatable("message.narrowgauge." + message));
 		}

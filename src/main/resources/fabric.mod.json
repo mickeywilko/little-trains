@@ -11,6 +11,9 @@
 		"main": ["net.narrowgauge.NarrowGauge"],
 		"client": ["net.narrowgauge.client.NarrowGaugeClient"]
 	},
+	"mixins": [
+		{"config": "narrowgauge.client.mixins.json", "environment": "client"}
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",
