@@ -1,5 +1,6 @@
 package net.narrowgauge.item;
 
+import java.util.function.Supplier;
 import java.util.Comparator;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
@@ -30,9 +31,9 @@ public class RailVehicleItem extends Item {
 	/** How many rails away from a train or carriage a new one may be placed; it then moves up and couples. */
 	private static final int COUPLING_REACH = 5;
 
-	private final EntityType<? extends RailVehicle> type;
+	private final Supplier<? extends EntityType<? extends RailVehicle>> type;
 
-	public RailVehicleItem(EntityType<? extends RailVehicle> type, Item.Properties properties) {
+	public RailVehicleItem(Supplier<? extends EntityType<? extends RailVehicle>> type, Item.Properties properties) {
 		super(properties);
 		this.type = type;
 	}
@@ -122,7 +123,7 @@ public class RailVehicleItem extends Item {
 	}
 
 	private @Nullable RailVehicle create(Level level, ItemStack stack) {
-		RailVehicle vehicle = this.type.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+		RailVehicle vehicle = this.type.get().create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 		if (vehicle != null && stack.getCustomName() != null) {
 			vehicle.setCustomName(stack.getCustomName());
 		}

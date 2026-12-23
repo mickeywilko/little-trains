@@ -1,6 +1,5 @@
 package net.narrowgauge.client;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -59,7 +58,7 @@ public class StationScreen extends Screen {
 	}
 
 	private void finish(boolean toggleService) {
-		ClientPlayNetworking.send(new StationNetworking.Update(this.station.pos(), this.name.getValue(), toggleService));
+		NarrowGaugeClient.sendToServer(new StationNetworking.Update(this.station.pos(), this.name.getValue(), toggleService));
 		this.onClose();
 	}
 

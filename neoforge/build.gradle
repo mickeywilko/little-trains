@@ -1,0 +1,41 @@
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.151'
+}
+
+apply from: '../gradle/other-loaders.gradle'
+
+base.archivesName = 'littletrains-neoforge'
+
+neoForge {
+	version = shared.neoforge_version
+	addModdingDependenciesTo(sourceSets.loadertest)
+
+	mods {
+		narrowgauge { sourceSet sourceSets.main }
+		narrowgauge_test { sourceSet sourceSets.loadertest }
+	}
+
+	runs {
+		configureEach {
+			sourceSet = sourceSets.loadertest
+			loadedMods = project.hasProperty('testJar') ? [mods.narrowgauge_test] : [mods.narrowgauge, mods.narrowgauge_test]
+			jvmArgument '-Xmx1500M'
+		}
+		gameTestServer {
+			type = 'gameTestServer'
+			gameDirectory = file('build/run/gametest')
+		}
+		client {
+			client()
+			gameDirectory = file('build/run/client')
+		}
+		// Plays a copy of a flat test world placed in build/run/tour/saves, and saves pictures.
+		tour {
+			client()
+			gameDirectory = file('build/run/tour')
+			systemProperty 'narrowgauge.tour', 'true'
+			programArguments.addAll '--quickPlaySingleplayer', 'New World'
+		}
+	}
+}

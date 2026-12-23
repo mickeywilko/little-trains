@@ -1,0 +1,56 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+apply from: '../gradle/other-loaders.gradle'
+
+base.archivesName = 'littletrains-forge'
+
+minecraft {
+	runs {
+		configureEach {
+			systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+			if (!project.hasProperty('testJar')) {
+				args '--mixin.config', 'narrowgauge.client.mixins.json'
+			}
+			jvmArgs '-Xmx1500M'
+			mods {
+				if (!project.hasProperty('testJar')) {
+					narrowgauge { source sourceSets.main }
+				}
+				narrowgauge_test { source sourceSets.loadertest }
+			}
+		}
+		register('gameTestServer') {
+			workingDir = layout.projectDirectory.dir('build/run/gametest')
+		}
+		register('client') {
+			workingDir = layout.projectDirectory.dir('build/run/client')
+			// Plays a copy of a flat test world placed in build/run/client/saves, and saves pictures.
+			if (project.hasProperty('tour')) {
+				systemProperty 'narrowgauge.tour', 'true'
+				args '--quickPlaySingleplayer', 'New World'
+			}
+		}
+	}
+}
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${shared.forge_version}")
+}
+
+configurations {
+	loadertestImplementation.extendsFrom implementation
+}
+
+jar {
+	manifest.attributes 'MixinConfigs': 'narrowgauge.client.mixins.json'
+}

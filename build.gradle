@@ -5,7 +5,7 @@ plugins {
 
 // The mod's id stays "narrowgauge": changing it would remove trains and stations from existing worlds.
 base {
-	archivesName = 'littletrains'
+	archivesName = 'littletrains-fabric'
 }
 
 repositories {
@@ -16,8 +16,12 @@ repositories {
 	// for more information about repositories.
 }
 
+// src/main and src/client are shared with the Forge and NeoForge versions in forge/ and neoforge/.
 loom {
 	splitEnvironmentSourceSets()
+	sourceSets.main.java.srcDir 'src/fabric/java'
+	sourceSets.main.resources.srcDir 'src/fabric/resources'
+	sourceSets.client.java.srcDir 'src/fabricClient/java'
 
 	mods {
 		"narrowgauge" {

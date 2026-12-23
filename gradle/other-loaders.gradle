@@ -1,0 +1,62 @@
+// Shared between the Forge and NeoForge versions: the mod's own code, its version and its tests.
+def shared = new Properties()
+file('../gradle.properties').withInputStream { shared.load(it) }
+ext.shared = shared
+group = shared.group
+version = shared.version
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+	main {
+		java { srcDirs '../src/main/java', '../src/client/java' }
+		resources { srcDirs '../src/main/resources', '../src/client/resources' }
+	}
+	// The same tests as the Fabric version runs. Never part of the jar that players get.
+	loadertest {
+		java { srcDirs '../src/loadertest/java', layout.buildDirectory.dir('generated/loadertest/java') }
+		resources { srcDirs '../src/loadertest/resources', layout.buildDirectory.dir('generated/loadertest/resources') }
+		compileClasspath += main.output
+		// With -PtestJar the game loads the finished jar from its mods folder instead.
+		if (!project.hasProperty('testJar')) {
+			runtimeClasspath += main.output
+		}
+	}
+}
+
+def trainTests = file('../src/gametest/java/net/narrowgauge/test/TrainTests.java')
+def generated = layout.buildDirectory.dir('generated/loadertest')
+
+tasks.register('copyTrainTests') {
+	inputs.file trainTests
+	outputs.dir generated
+	doLast {
+		def root = generated.get().asFile
+		def source = trainTests.getText('UTF-8').replace('import net.fabricmc.fabric.api.gametest.v1.GameTest;\n', '').replace('import net.fabricmc.fabric.api.gametest.v1.GameTest;\r\n', '')
+		def java = new File(root, 'java/net/narrowgauge/test/TrainTests.java')
+		java.parentFile.mkdirs()
+		java.setText(source, 'UTF-8')
+		def tests = new File(root, 'resources/data/narrowgauge_test/test_instance')
+		tests.mkdirs()
+		def found = source =~ /@GameTest(?:\(([^)]*)\))?\s+public void (\w+)/
+		while (found.find()) {
+			def settings = [:]
+			(found.group(1) ?: '').split(',').findAll { it.contains('=') }.each { def (k, v) = it.split('=')*.trim(); settings[k] = v }
+			def name = found.group(2).replaceAll(/[A-Z]/) { '_' + it.toLowerCase() }
+			new File(tests, name + '.json').text = """{"type": "minecraft:function", "function": "narrowgauge_test:${name}", "environment": "minecraft:default", "structure": "narrowgauge_test:empty", "max_ticks": ${settings.maxTicks ?: 20}, "padding": ${settings.padding ?: 0}}"""
+		}
+	}
+}
+tasks.named('compileLoadertestJava') { dependsOn 'copyTrainTests' }
+tasks.named('processLoadertestResources') { dependsOn 'copyTrainTests' }
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 25
+}
+
+tasks.named('processResources') {
+	def values = [version: project.version.toString()]
+	inputs.properties values
+	filesMatching('META-INF/*mods.toml') { expand values }
+}

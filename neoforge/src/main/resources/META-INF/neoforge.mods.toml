@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All-Rights-Reserved"
+
+[[mods]]
+modId="narrowgauge"
+version="${version}"
+displayName="Little Trains"
+displayURL="https://github.com/mickeywilko/little-trains"
+iconFile="assets/narrowgauge/icon.png"
+description="Ride-able narrow gauge steam trains that run on ordinary Minecraft rails."
+
+[[mixins]]
+config="narrowgauge.client.mixins.json"
+
+[[dependencies.narrowgauge]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.narrowgauge]]
+modId="minecraft"
+type="required"
+versionRange="[26.3,26.4)"
+ordering="NONE"
+side="BOTH"

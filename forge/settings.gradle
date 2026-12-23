@@ -1,0 +1,13 @@
+pluginManagement {
+	repositories {
+		gradlePluginPortal()
+		maven { url = 'https://maven.minecraftforge.net/' }
+	}
+}
+
+plugins {
+	// Forge's launcher runs on Java 8; this fetches it into Gradle's own folder.
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'littletrains-forge'

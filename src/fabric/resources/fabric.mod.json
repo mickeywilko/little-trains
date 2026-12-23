@@ -8,8 +8,8 @@
 	"icon": "assets/narrowgauge/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["net.narrowgauge.NarrowGauge"],
-		"client": ["net.narrowgauge.client.NarrowGaugeClient"]
+		"main": ["net.narrowgauge.fabric.FabricMod"],
+		"client": ["net.narrowgauge.fabric.FabricModClient"]
 	},
 	"mixins": [
 		{"config": "narrowgauge.client.mixins.json", "environment": "client"}

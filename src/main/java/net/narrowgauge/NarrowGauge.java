@@ -1,19 +1,16 @@
 package net.narrowgauge;
 
-import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -34,45 +31,81 @@ import net.narrowgauge.entity.Locomotive;
 import net.narrowgauge.entity.RailVehicle;
 import net.narrowgauge.entity.Wagon;
 import net.narrowgauge.item.RailVehicleItem;
-import net.narrowgauge.network.StationNetworking;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class NarrowGauge implements ModInitializer {
+/** Everything the mod adds to the game. Each mod loader has a small class of its own that starts this. */
+public final class NarrowGauge {
 	public static final String MOD_ID = "narrowgauge";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Little Trains");
 
-	public static final EntityType<Locomotive> LOCOMOTIVE = vehicle("locomotive", Locomotive::new, 1.9F);
-	public static final EntityType<Coach> COACH = vehicle("coach", Coach::new, 1.9F);
-	public static final EntityType<Wagon> WAGON = vehicle("wagon", Wagon::new, 1.0F);
+	// Filled in by register, when the loader is ready for them.
+	public static EntityType<Locomotive> LOCOMOTIVE;
+	public static EntityType<Coach> COACH;
+	public static EntityType<Wagon> WAGON;
 
-	public static final Item LOCOMOTIVE_ITEM = item("locomotive", LOCOMOTIVE);
-	public static final Item COACH_ITEM = item("coach", COACH);
-	public static final Item WAGON_ITEM = item("wagon", WAGON);
+	public static Item LOCOMOTIVE_ITEM;
+	public static Item COACH_ITEM;
+	public static Item WAGON_ITEM;
 
-	public static final Block SIGNAL = block("signal", SignalBlock::new);
-	public static final Block STATION = block("station", StationBlock::new);
-	public static final Block POINTS = block("points", PointsBlock::new, BlockBehaviour.Properties.of().noCollision().strength(0.7F).sound(SoundType.METAL));
-	public static final Item POINTS_ITEM = blockItem("points", POINTS);
-	public static final Item SIGNAL_ITEM = blockItem("signal", SIGNAL);
-	public static final Item STATION_ITEM = blockItem("station", STATION);
-	public static final BlockEntityType<StationBlockEntity> STATION_ENTITY = Registry.register(
-		BuiltInRegistries.BLOCK_ENTITY_TYPE, id("station"), FabricBlockEntityTypeBuilder.create(StationBlockEntity::new, STATION).build()
-	);
+	public static Block SIGNAL;
+	public static Block STATION;
+	public static Block POINTS;
+	public static Item POINTS_ITEM;
+	public static Item SIGNAL_ITEM;
+	public static Item STATION_ITEM;
+	public static BlockEntityType<StationBlockEntity> STATION_ENTITY;
 
-	public static final SoundEvent WHISTLE_SOUND = sound("whistle");
-	public static final SoundEvent CHUFF_SOUND = sound("chuff");
-	public static final SoundEvent CHIME_SOUND = sound("chime");
-	public static final SoundEvent COUPLE_SOUND = sound("couple");
+	public static SoundEvent WHISTLE_SOUND;
+	public static SoundEvent CHUFF_SOUND;
+	public static SoundEvent CHIME_SOUND;
+	public static SoundEvent COUPLE_SOUND;
 
-	@Override
-	public void onInitialize() {
-		// Tunnel roofs never hurt anyone riding a train, however tall they are.
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-			!(source.is(DamageTypes.IN_WALL) && entity.getVehicle() instanceof RailVehicle));
-		StationNetworking.register();
-		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("railway"), FabricCreativeModeTab.builder()
+	private static Platform platform;
+
+	private NarrowGauge() {
+	}
+
+	/** Adds one thing to a registry. Forge and NeoForge only make it when they reach that registry. */
+	@FunctionalInterface
+	public interface Registrar {
+		<T> void add(ResourceKey<? extends Registry<T>> registry, Identifier id, Supplier<T> value);
+	}
+
+	public static void start(Platform platform) {
+		NarrowGauge.platform = platform;
+	}
+
+	public static Platform platform() {
+		return platform;
+	}
+
+	public static void register(Registrar to) {
+		to.add(Registries.BLOCK, id("signal"), () -> SIGNAL = new SignalBlock(wooden("signal")));
+		to.add(Registries.BLOCK, id("station"), () -> STATION = new StationBlock(wooden("station")));
+		to.add(Registries.BLOCK, id("points"), () -> POINTS = new PointsBlock(BlockBehaviour.Properties.of()
+			.noCollision().strength(0.7F).sound(SoundType.METAL).setId(ResourceKey.create(Registries.BLOCK, id("points")))));
+
+		to.add(Registries.ENTITY_TYPE, id("locomotive"), () -> LOCOMOTIVE = vehicle("locomotive", Locomotive::new, 1.9F));
+		to.add(Registries.ENTITY_TYPE, id("coach"), () -> COACH = vehicle("coach", Coach::new, 1.9F));
+		to.add(Registries.ENTITY_TYPE, id("wagon"), () -> WAGON = vehicle("wagon", Wagon::new, 1.0F));
+
+		to.add(Registries.ITEM, id("locomotive"), () -> LOCOMOTIVE_ITEM = new RailVehicleItem(() -> LOCOMOTIVE, item("locomotive").stacksTo(1)));
+		to.add(Registries.ITEM, id("coach"), () -> COACH_ITEM = new RailVehicleItem(() -> COACH, item("coach").stacksTo(1)));
+		to.add(Registries.ITEM, id("wagon"), () -> WAGON_ITEM = new RailVehicleItem(() -> WAGON, item("wagon").stacksTo(1)));
+		to.add(Registries.ITEM, id("points"), () -> POINTS_ITEM = new BlockItem(POINTS, item("points").useBlockDescriptionPrefix()));
+		to.add(Registries.ITEM, id("signal"), () -> SIGNAL_ITEM = new BlockItem(SIGNAL, item("signal").useBlockDescriptionPrefix()));
+		to.add(Registries.ITEM, id("station"), () -> STATION_ITEM = new BlockItem(STATION, item("station").useBlockDescriptionPrefix()));
+
+		to.add(Registries.BLOCK_ENTITY_TYPE, id("station"), () -> STATION_ENTITY = platform.blockEntity(StationBlockEntity::new, STATION));
+
+		to.add(Registries.SOUND_EVENT, id("whistle"), () -> WHISTLE_SOUND = sound("whistle"));
+		to.add(Registries.SOUND_EVENT, id("chuff"), () -> CHUFF_SOUND = sound("chuff"));
+		to.add(Registries.SOUND_EVENT, id("chime"), () -> CHIME_SOUND = sound("chime"));
+		to.add(Registries.SOUND_EVENT, id("couple"), () -> COUPLE_SOUND = sound("couple"));
+
+		to.add(Registries.CREATIVE_MODE_TAB, id("railway"), () -> platform.creativeTab()
 			.title(Component.translatable("itemGroup.narrowgauge.railway"))
 			.icon(() -> new ItemStack(LOCOMOTIVE_ITEM))
 			.displayItems((parameters, output) -> {
@@ -88,42 +121,36 @@ public class NarrowGauge implements ModInitializer {
 			.build());
 	}
 
+	/** Tunnel roofs never hurt anyone riding a train, however tall they are. */
+	public static boolean isSafe(LivingEntity entity, DamageSource source) {
+		return source.is(DamageTypes.IN_WALL) && entity.getVehicle() instanceof RailVehicle;
+	}
+
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
 	private static <T extends RailVehicle> EntityType<T> vehicle(String name, EntityType.EntityFactory<T> factory, float height) {
-		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
 		// Narrower than the models look, so trains on neighbouring tracks can pass each other.
-		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.MISC)
+		return EntityType.Builder.of(factory, MobCategory.MISC)
 			.noLootTable()
 			.sized(1.25F, height)
 			.clientTrackingRange(10)
 			.updateInterval(1)
-			.build(key));
+			.build(ResourceKey.create(Registries.ENTITY_TYPE, id(name)));
 	}
 
-	private static Item item(String name, EntityType<? extends RailVehicle> type) {
-		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
-		return Registry.register(BuiltInRegistries.ITEM, key, new RailVehicleItem(type, new Item.Properties().stacksTo(1).setId(key)));
+	private static Item.Properties item(String name) {
+		return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name)));
 	}
 
-	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory) {
-		return block(name, factory, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.POPPED));
-	}
-
-	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
-		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
-		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
-	}
-
-	private static Item blockItem(String name, Block block) {
-		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
-		return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key)));
+	private static BlockBehaviour.Properties wooden(String name) {
+		return BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.POPPED)
+			.setId(ResourceKey.create(Registries.BLOCK, id(name)));
 	}
 
 	private static SoundEvent sound(String name) {
-		return Registry.register(BuiltInRegistries.SOUND_EVENT, id(name), SoundEvent.createVariableRangeEvent(id(name)));
+		return SoundEvent.createVariableRangeEvent(id(name));
 	}
 }

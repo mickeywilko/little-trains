@@ -1,7 +1,5 @@
 package net.narrowgauge.network;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -57,20 +55,14 @@ public final class StationNetworking {
 	private StationNetworking() {
 	}
 
-	public static void register() {
-		PayloadTypeRegistry.clientboundPlay().register(Open.TYPE, Open.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(Update.TYPE, Update.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(Update.TYPE, (update, context) -> handle(context.player(), update));
-	}
-
 	public static void open(ServerPlayer player, BlockPos pos) {
-		if (player.level().getBlockEntity(pos) instanceof StationBlockEntity station && ServerPlayNetworking.canSend(player, Open.TYPE)) {
+		if (player.level().getBlockEntity(pos) instanceof StationBlockEntity station) {
 			Locomotive train = trainAt(player.level(), pos);
-			ServerPlayNetworking.send(player, new Open(pos, station.name(), train != null, train != null && train.inService()));
+			NarrowGauge.platform().send(player, new Open(pos, station.name(), train != null, train != null && train.inService()));
 		}
 	}
 
-	private static void handle(ServerPlayer player, Update update) {
+	public static void handle(ServerPlayer player, Update update) {
 		ServerLevel level = player.level();
 		if (!level.isLoaded(update.pos())
 			|| player.distanceToSqr(Vec3.atCenterOf(update.pos())) > REACH_SQUARED

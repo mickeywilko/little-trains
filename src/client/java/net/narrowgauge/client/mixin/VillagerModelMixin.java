@@ -27,7 +27,7 @@ abstract class VillagerModelMixin extends EntityModel<VillagerRenderState> {
 
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("TAIL"))
 	private void narrowgauge$sit(VillagerRenderState state, CallbackInfo info) {
-		if (!Boolean.TRUE.equals(state.getData(SeatedVillager.KEY))) {
+		if (!((SeatedVillager) state).narrowgauge$isSeated()) {
 			return;
 		}
 		this.rightLeg.xRot = -1.45F;
